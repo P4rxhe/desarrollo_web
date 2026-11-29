@@ -45,12 +45,20 @@ window.CyberAuth = {
     },
 
     getLang() {
-        return localStorage.getItem(this.LANG_KEY) === 'en' ? 'en' : 'es';
+        const l = localStorage.getItem(this.LANG_KEY);
+        return (l === 'en' || l === 'he') ? l : 'es';
     },
 
     setLang(lang) {
-        const clean = lang === 'en' ? 'en' : 'es';
+        const clean = (lang === 'en' || lang === 'he') ? lang : 'es';
         localStorage.setItem(this.LANG_KEY, clean);
+        if (clean === 'he') {
+            document.documentElement.setAttribute('dir', 'rtl');
+            document.documentElement.setAttribute('lang', 'he');
+        } else {
+            document.documentElement.setAttribute('dir', 'ltr');
+            document.documentElement.setAttribute('lang', clean);
+        }
         return clean;
     },
 
@@ -382,6 +390,115 @@ window.CyberI18n = {
             snakeGameOver: 'Game Over!',
             snakeRestart: 'Play Again',
             snakeControlsHint: 'Use Arrows or WASD · Space/P to Pause'
+        },
+        he: {
+            brand: 'CyberCaté',
+            brandSub: 'סייבר קפה ומלווים חתוליים 🐾',
+            loginTab: 'התחברות',
+            registerTab: 'הרשמה',
+            loginTitle: 'כניסה למערכת',
+            loginSubtitle: 'הזן את פרטיך כדי להמשיך',
+            registerTitle: 'הצטרף ל-CyberCaté',
+            registerSubtitle: 'צור חשבון לקוח עם הטבות בלעדיות',
+            emailLabel: 'כתובת אימייל',
+            passwordLabel: 'סיסמה',
+            confirmPassLabel: 'אימות סיסמה',
+            fullNameLabel: 'שם מלא',
+            nicknameLabel: 'כינוי (אופציונלי)',
+            birthdayLabel: 'תאריך יום הולדת (אופציונלי)',
+            birthdayHint: '🎂 קבל 20% הנחה ביום ההולדת שלך!',
+            loginBtn: 'התחבר',
+            registerBtn: 'צור חשבון',
+            backBtn: 'חזור',
+            verifying: 'מאמת פרטי כניסה...',
+            creatingAccount: 'יוצר חשבון מאובטח...',
+            sessionExpiredMsg: 'פג תוקף החיבור שלך. אנא התחבר מחדש.',
+            // פרופיל והגדרות
+            settings: 'הגדרות',
+            logout: 'התנתקות',
+            profileTitle: 'הגדרות פרופיל',
+            languageLabel: 'שפת הממשק',
+            ownerNameLabel: 'שם בעל החשבון',
+            linkedEmailLabel: 'אימייל מקושר',
+            uniqueIdLabel: 'מזהה ייחודי',
+            roleLabel: 'תפקיד במערכת',
+            changePasswordToggle: 'שנה סיסמה (אופציונלי)',
+            currentPasswordLabel: 'סיסמה נוכחית',
+            newPasswordLabel: 'סיסמה חדשה',
+            saveSettingsBtn: 'שמור הגדרות',
+            closeBtn: 'סגור',
+            copyBtn: 'העתק',
+            copiedMsg: 'הועתק ללוח',
+            // לקוח
+            clientRole: 'לקוח',
+            welcomeBack: 'שלום,',
+            flyerBadge: 'הטבה בלעדית',
+            flyerTitle: '20% הנחה ביום ההולדת שלך!',
+            flyerDescMissing: 'הוסף את תאריך יום ההולדת שלך בהגדרות וקבל אוטומטית 20% הנחה על עמדת המחשב ומפגש החתולים ביום המיוחד שלך.',
+            flyerDescToday: '🎉 יום הולדת שמח! 20% הנחה חלה אוטומטית על כל ההזמנות שלך היום.',
+            flyerDescSaved: 'יום ההולדת שלך מעודכן! תקבל 20% הנחה אוטומטית בהזמנה לתאריך זה.',
+            flyerBtnConfig: 'הגדר יום הולדת',
+            flyerBtnBook: 'הזמן עכשיו עם ההטבה',
+            menuBook: 'הזמן שעה',
+            menuBookDesc: 'שריין עמדת מחשב, שעה וחתול מלווה',
+            menuMyBookings: 'ההזמנות שלי',
+            menuMyBookingsDesc: 'צפה בהיסטוריה ובסטטוס ההזמנות',
+            menuCatalog: 'חתולים ומחירים',
+            menuCatalogDesc: 'הכר את החתולים הזמינים ותעריפי השירות',
+            bookingTitle: 'הזמן מקום ב-CyberCaté',
+            bookingDate: 'תאריך ושעת הגעה',
+            bookingHours: 'מספר שעות',
+            bookingCat: 'חתול מלווה',
+            bookingNoCat: 'ללא חתול מלווה',
+            bookingPcPref: 'סוג עמדת מחשב מועדפת',
+            bookingDrinks: 'שתייה ($)',
+            bookingSnacks: 'חטיפים ($)',
+            bookingNotes: 'הערות נוספות (אופציונלי)',
+            subtotalLabel: 'סכום ביניים',
+            birthdayDiscountLabel: '🎂 הנחת יום הולדת (20%)',
+            totalEstimatedLabel: 'סך הכל לתשלום',
+            confirmBookingBtn: 'אשר הזמנה',
+            myBookingsTitle: 'ההזמנות הרשומות שלי',
+            noBookings: 'אין לך הזמנות כרגע.',
+            cancelBookingBtn: 'בטל',
+            catalogCatsTitle: 'החתולים המלווים שלנו',
+            catalogPricesTitle: 'מחירון רשמי CyberCaté',
+            // אחראי משמרת
+            staffRole: 'אחראי משמרת',
+            modPcStatus: 'סטטוס מחשבים',
+            modAddClient: 'הוסף לקוח',
+            modCompanions: 'סטטוס חתולים מלווים',
+            modHistory: 'היסטוריית משמרת',
+            modModifySession: 'ערוך הפעלה',
+            modBookings: 'רשימת הזמנות',
+            modCashClose: 'סגירת קופה',
+            pcMonitoringTitle: 'ניטור עמדות מחשב אינטראקטיבי',
+            pcAvailable: 'זמין',
+            pcOccupied: 'תפוס',
+            pcMaintenance: 'בתחזוקה',
+            pcScreenOff: 'מסך כבוי · מוכן',
+            pcScreenOn: 'בשימוש · פעיל',
+            pcRetroMaint: 'עמדה בבדיקה טכנית',
+            assignHereBtn: 'שבץ לקוח',
+            endSessionBtn: 'סיים הפעלה',
+            enablePcBtn: 'הפעל עמדה',
+            maintPcBtn: 'תחזוקה',
+            // מנהל מערכת
+            adminRole: 'מנהל מערכת',
+            adminZeroBadge: 'אדמין אפס · גישה מלאה',
+            modAdminPcs: 'ניהול עמדות מחשב',
+            modAdminPrices: 'ניהול מחירון ומודעות',
+            modAdminAccounts: 'ניהול חשבונות',
+            modAdminCats: 'ניהול חתולים',
+            // סנייק
+            snakeTitle: 'סייבר-סנייק סודי',
+            snakeScore: 'ניקוד',
+            snakeHighScore: 'שיא',
+            snakeLevel: 'שלב',
+            snakePaused: 'משחק מושהה',
+            snakeGameOver: 'המשחק נגמר!',
+            snakeRestart: 'שחק שוב',
+            snakeControlsHint: 'השתמש בחצים או WASD · רווח/P להשהיה'
         }
     },
 

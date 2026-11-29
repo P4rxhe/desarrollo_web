@@ -128,17 +128,11 @@
 
                         <!-- Visual interactiva según estado -->
                         <div class="pc-visual-stage">
-                            <!-- DISPONIBLE: Monitor moderno con pantalla apagada -->
+                            <!-- DISPONIBLE: Imagen PC_disponible.png listo/pantalla con check -->
                             <template x-if="pc.estado === 'Disponible'">
-                                <div class="monitor-moderno">
-                                    <div class="monitor-marco">
-                                        <div class="monitor-pantalla apagada">
-                                            <div class="led-standby"></div>
-                                            <div class="texto-standby">STANDBY</div>
-                                        </div>
-                                    </div>
-                                    <div class="monitor-cuello"></div>
-                                    <div class="monitor-base"></div>
+                                <div class="pc-imagen-estado disponible">
+                                    <img src="0_imagenes/PC_disponible.png" alt="PC disponible / listo">
+                                    <span class="pc-estado-tag tag-disp">LISTO</span>
                                 </div>
                             </template>
 
@@ -496,6 +490,7 @@
                 <div class="lang-pill-group" style="width: 100%; justify-content: center; margin-bottom: 6px;">
                     <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'es' }" @click="cambiarIdiomaVivo('es')">🇪🇸 Español</button>
                     <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'en' }" @click="cambiarIdiomaVivo('en')">🇺🇸 English</button>
+                    <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'he' }" @click="cambiarIdiomaVivo('he')">🇮🇱 עִבְרִית (Israelí)</button>
                 </div>
 
                 <div class="grilla-dos-cols">

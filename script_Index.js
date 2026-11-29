@@ -199,8 +199,8 @@ let puntuacionSnake = 0;
 let recordSnake = parseInt(localStorage.getItem('cybercate_snake_best') || '0', 10) || 0;
 let juegoPausado = false;
 let juegoTerminado = false;
-let velocidadBaseMs = 105;
-let velocidadMs = 105;
+let velocidadBaseMs = 85;
+let velocidadMs = 85;
 let ultimoTickSnake = 0;
 let pulsoComida = 0;
 const cuadricula = 24; // 480 / 24 = 20x20 celdas exactas
@@ -282,19 +282,27 @@ function alternarPausaSnake() {
 
 function moverSnakeManual(nx, ny) {
     if (juegoPausado || juegoTerminado) return;
-    const ultimaDir = colaDirecciones.length > 0
-        ? colaDirecciones[colaDirecciones.length - 1]
-        : { dx, dy };
-
     const targetDx = nx * cuadricula;
     const targetDy = ny * cuadricula;
 
-    // Evitar giro de 180 grados o repetir misma dirección
-    if ((targetDx !== 0 && ultimaDir.dx === -targetDx) || (targetDy !== 0 && ultimaDir.dy === -targetDy)) return;
-    if (targetDx === ultimaDir.dx && targetDy === ultimaDir.dy) return;
+    // Verificar contra dirección actual o última de la cola
+    const dirActual = colaDirecciones.length > 0
+        ? colaDirecciones[colaDirecciones.length - 1]
+        : { dx, dy };
 
-    if (colaDirecciones.length < 3) {
-        colaDirecciones.push({ dx: targetDx, dy: targetDy });
+    // Evitar girar 180 grados sobre sí mismo
+    if ((targetDx !== 0 && dirActual.dx === -targetDx) || (targetDy !== 0 && dirActual.dy === -targetDy)) return;
+    if (targetDx === dirActual.dx && targetDy === dirActual.dy) return;
+
+    colaDirecciones.push({ dx: targetDx, dy: targetDy });
+
+    // Si ya pasó más de un 25% del tiempo del tick, procesar el giro de inmediato para respuesta instantánea
+    const ahora = performance.now();
+    const tiempoTranscurrido = ahora - ultimoTickSnake;
+    const canvas = document.getElementById('lienzo-snake');
+    if (tiempoTranscurrido > velocidadMs * 0.25 && canvas) {
+        ultimoTickSnake = ahora;
+        actualizarJuegoSnake(canvas);
     }
 }
 

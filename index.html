@@ -15,6 +15,7 @@
             <div class="lang-pill-group">
                 <button type="button" class="lang-pill-btn" :class="{ activo: lang === 'es' }" @click="cambiarIdioma('es')">ES</button>
                 <button type="button" class="lang-pill-btn" :class="{ activo: lang === 'en' }" @click="cambiarIdioma('en')">EN</button>
+                <button type="button" class="lang-pill-btn" :class="{ activo: lang === 'he' }" @click="cambiarIdioma('he')">🇮🇱 עִבְרִית</button>
             </div>
         </div>
 
@@ -184,9 +185,9 @@
 
             <div class="snake-speed-bar">
                 <span style="font-size: 12px; color: #94a3b8;">Velocidad:</span>
-                <button type="button" class="btn-snake-mini" data-snake-speed="140" onclick="cambiarVelocidadBaseSnake(140, this)">Suave</button>
-                <button type="button" class="btn-snake-mini activo" data-snake-speed="105" onclick="cambiarVelocidadBaseSnake(105, this)">Normal</button>
-                <button type="button" class="btn-snake-mini" data-snake-speed="72" onclick="cambiarVelocidadBaseSnake(72, this)">Turbo</button>
+                <button type="button" class="btn-snake-mini" data-snake-speed="110" onclick="cambiarVelocidadBaseSnake(110, this)">Suave</button>
+                <button type="button" class="btn-snake-mini activo" data-snake-speed="85" onclick="cambiarVelocidadBaseSnake(85, this)">Rápido</button>
+                <button type="button" class="btn-snake-mini" data-snake-speed="60" onclick="cambiarVelocidadBaseSnake(60, this)">Turbo</button>
             </div>
 
             <div class="contenedor-lienzo-snake">

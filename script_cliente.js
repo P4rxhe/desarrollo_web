@@ -22,6 +22,9 @@ document.addEventListener('alpine:init', () => {
         listaPCs: [],
         misReservas: [],
         precios: { horaBase: 2500, horaExtra: 1000, gatoBase: 0, gatoExtra: 1500, bebida: 1200, snack: 800, imprimir: 150 },
+        anuncios: { activo: false, modo: 'permanente', titulo: 'Hourtz', url: 'http://184.197.72.83/' },
+        mostrarPopoutAnuncio: false,
+        intervaloPopout: null,
 
         hoyISO: new Date().toISOString().slice(0, 10),
         reserva: { nombre: '', fecha: '', horas: 1, gato: '', pcPreferido: '', bebidas: 0, snacks: 0, notas: '' },
@@ -35,6 +38,17 @@ document.addEventListener('alpine:init', () => {
 
             this.aplicarPerfilLocal(usuarioLocal);
             await this.cargarDatosDesdeAPI();
+
+            // Sincronizar periódicamente cada 6 segundos para reflejar cambios globales de admin en simultáneo
+            setInterval(async () => {
+                try {
+                    const res = await window.apiFetch('/api/precios', { skipAuthRedirect: true });
+                    if (res.ok && res.data && res.data.anuncios) {
+                        this.anuncios = { ...this.anuncios, ...res.data.anuncios };
+                        this.gestionarCicloAnuncios();
+                    }
+                } catch {}
+            }, 6000);
         },
 
         t(key) {
@@ -70,6 +84,10 @@ document.addEventListener('alpine:init', () => {
                 if (resGatos.ok && Array.isArray(resGatos.data)) this.listaGatos = resGatos.data;
                 if (resPrecios.ok && resPrecios.data) {
                     this.precios = resPrecios.data.tarifas || resPrecios.data;
+                    if (resPrecios.data.anuncios) {
+                        this.anuncios = { ...this.anuncios, ...resPrecios.data.anuncios };
+                        this.gestionarCicloAnuncios();
+                    }
                 }
                 if (resPCs.ok && Array.isArray(resPCs.data)) this.listaPCs = resPCs.data;
                 if (resReservas.ok && Array.isArray(resReservas.data)) this.misReservas = resReservas.data;
@@ -78,6 +96,49 @@ document.addEventListener('alpine:init', () => {
             } finally {
                 this.cargando = false;
             }
+        },
+
+        gestionarCicloAnuncios() {
+            if (!this.anuncios.activo) {
+                this.mostrarPopoutAnuncio = false;
+                if (this.intervaloPopout) {
+                    clearInterval(this.intervaloPopout);
+                    this.intervaloPopout = null;
+                }
+                return;
+            }
+
+            if (this.anuncios.modo === 'popout') {
+                if (!this.intervaloPopout) {
+                    // Mostrar pop-out cada 14 segundos si está en modo emergente
+                    this.intervaloPopout = setInterval(() => {
+                        if (this.anuncios.activo && this.anuncios.modo === 'popout') {
+                            this.mostrarPopoutAnuncio = true;
+                        }
+                    }, 14000);
+                    // Primera aparición tras 3 segundos
+                    setTimeout(() => {
+                        if (this.anuncios.activo && this.anuncios.modo === 'popout') {
+                            this.mostrarPopoutAnuncio = true;
+                        }
+                    }, 3000);
+                }
+            } else {
+                if (this.intervaloPopout) {
+                    clearInterval(this.intervaloPopout);
+                    this.intervaloPopout = null;
+                }
+                this.mostrarPopoutAnuncio = false;
+            }
+        },
+
+        cerrarPopoutAnuncio() {
+            this.mostrarPopoutAnuncio = false;
+        },
+
+        abrirEnlaceAnuncio() {
+            const url = this.anuncios.url || 'https://cybercate.lat';
+            window.open(url, '_blank');
         },
 
         // Propiedades computadas de cumpleaños y tarifa

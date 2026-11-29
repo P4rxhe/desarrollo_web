@@ -972,6 +972,12 @@ button:disabled {
     transform: scale(1.05);
 }
 
+.pc-imagen-estado.disponible {
+    background: radial-gradient(circle at center, rgba(16, 185, 129, 0.2), rgba(15, 23, 42, 0.85));
+    border: 1px solid rgba(16, 185, 129, 0.55);
+    box-shadow: 0 0 18px rgba(16, 185, 129, 0.18);
+}
+
 .pc-imagen-estado.ocupado {
     background: radial-gradient(circle at center, rgba(56, 189, 248, 0.22), rgba(15, 23, 42, 0.85));
     border: 1px solid rgba(56, 189, 248, 0.55);
@@ -996,6 +1002,11 @@ button:disabled {
     padding: 2px 7px;
     border-radius: 999px;
     backdrop-filter: blur(6px);
+}
+
+.pc-estado-tag.tag-disp {
+    background: rgba(16, 185, 129, 0.9);
+    color: #ffffff;
 }
 
 .pc-estado-tag.tag-activo {
@@ -1485,7 +1496,223 @@ button:disabled {
 }
 
 /* ========================================================================== */
-/* TOAST NOTIFICATIONS                                                        */
+/* ANUNCIOS GLOBALES (CLIENTES): PERMANENTE LATERAL Y POPOUT                   */
+/* ========================================================================== */
+.anuncio-permanente-lateral {
+    position: fixed;
+    top: 110px;
+    left: 18px;
+    width: 278px;
+    background: linear-gradient(145deg, rgba(15, 23, 42, 0.95), rgba(30, 27, 75, 0.95));
+    border: 2px solid rgba(56, 189, 248, 0.65);
+    border-radius: 18px;
+    padding: 16px 14px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 24px rgba(56, 189, 248, 0.3);
+    cursor: pointer;
+    z-index: 800;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    text-align: center;
+    backdrop-filter: blur(8px);
+    animation: anuncioFloat 3.8s ease-in-out infinite;
+}
+
+.anuncio-permanente-lateral:hover {
+    transform: translateY(-4px) scale(1.03);
+    border-color: #38bdf8;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7), 0 0 32px rgba(56, 189, 248, 0.5);
+}
+
+.anuncio-img-wrapper {
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 6px 0 10px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.anuncio-img-vertical {
+    width: 100%;
+    height: auto;
+    max-height: 400px;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.3s ease;
+}
+
+.anuncio-permanente-lateral:hover .anuncio-img-vertical {
+    transform: scale(1.04);
+}
+
+.anuncio-popout-img-wrapper {
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 12px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+}
+
+.anuncio-img-horizontal {
+    width: 100%;
+    height: auto;
+    max-height: 240px;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.3s ease;
+}
+
+.anuncio-popout-card:hover .anuncio-img-horizontal {
+    transform: scale(1.02);
+}
+
+.anuncio-badge {
+    display: inline-block;
+    background: #0284c7;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    letter-spacing: 0.9px;
+    margin-bottom: 8px;
+}
+
+.anuncio-icono {
+    font-size: 28px;
+    margin-bottom: 4px;
+}
+
+.anuncio-titulo {
+    font-size: 15px;
+    color: #fef08a;
+    margin: 0 0 6px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.anuncio-desc {
+    font-size: 12px;
+    color: #cbd5e1;
+    margin: 0 0 12px;
+    line-height: 1.35;
+}
+
+.anuncio-boton-cta {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+    display: block;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.anuncio-permanente-lateral:hover .anuncio-boton-cta {
+    background: linear-gradient(135deg, #34d399, #059669);
+    transform: scale(1.02);
+}
+
+@keyframes anuncioFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+}
+
+/* Modal Popout Emergente */
+.overlay-anuncio-popout {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 16, 0.75);
+    backdrop-filter: blur(6px);
+    z-index: 10000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    animation: popSwing 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.anuncio-popout-card {
+    background: linear-gradient(145deg, #0f172a 0%, #1e1b4b 100%);
+    border: 2px solid #f59e0b;
+    border-radius: 20px;
+    padding: 22px;
+    max-width: 420px;
+    width: 100%;
+    position: relative;
+    text-align: center;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.7), 0 0 35px rgba(245, 158, 11, 0.35);
+}
+
+.anuncio-cerrar-btn {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    background: transparent !important;
+    border: none !important;
+    color: #94a3b8;
+    font-size: 24px;
+    font-weight: bold;
+    cursor: pointer;
+    line-height: 1;
+    padding: 2px 8px !important;
+    width: auto !important;
+    margin: 0 !important;
+}
+.anuncio-cerrar-btn:hover { color: #ffffff; }
+
+.anuncio-badge-emergente {
+    display: inline-block;
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    letter-spacing: 0.8px;
+    margin-bottom: 10px;
+}
+
+.anuncio-popout-body {
+    cursor: pointer;
+}
+.anuncio-popout-body h3 {
+    color: #fde68a;
+    margin: 0 0 8px;
+    font-size: 19px;
+}
+.anuncio-popout-body p {
+    color: #cbd5e1;
+    font-size: 13px;
+    margin: 0;
+    line-height: 1.4;
+}
+
+@keyframes popSwing {
+    0% { transform: scale(0.6) rotate(-4deg); opacity: 0; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+/* Responsive: en pantallas grandes le damos margen al contenido para no taparlo */
+@media (min-width: 1200px) {
+    body.bg-cliente .contenido-panel {
+        max-width: 1100px;
+        margin-left: max(auto, 310px);
+    }
+}
+
+/* Responsive: en pantallas menores a 1050px el lateral se recoloca fluidamente */
+@media (max-width: 1050px) {
+    .anuncio-permanente-lateral {
+        position: static;
+        width: 100%;
+        max-width: 340px;
+        margin: 16px auto 20px;
+        display: block;
+    }
+}
 /* ========================================================================== */
 .cyber-toast-container {
     position: fixed;

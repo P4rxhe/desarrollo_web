@@ -61,6 +61,43 @@
     </div>
 
     <!-- ========================================================== -->
+    <!-- ANUNCIO PERMANENTE (LADO IZQUIERDO FIJO - VERTICAL)       -->
+    <!-- ========================================================== -->
+    <div class="anuncio-permanente-lateral"
+         x-show="anuncios.activo && anuncios.modo === 'permanente'"
+         @click="abrirEnlaceAnuncio()"
+         title="Hourtz - Preproducción Musical (Haz clic para visitar)">
+        <div class="anuncio-glow"></div>
+        <div class="anuncio-contenido-card">
+            <span class="anuncio-badge">PUBLICIDAD</span>
+            <div class="anuncio-img-wrapper">
+                <img src="0_imagenes/anuncio_vertical.jpg" alt="Hourtz Preproducción Musical" class="anuncio-img-vertical">
+            </div>
+            <h4 class="anuncio-titulo" x-text="anuncios.titulo || 'Hourtz'"></h4>
+            <p class="anuncio-desc">Preproducción Musical</p>
+            <div class="anuncio-boton-cta">👉 Ir a Hourtz</div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- ANUNCIO POPOUT / POP-SWING EMERGENTE (HORIZONTAL)          -->
+    <!-- ========================================================== -->
+    <div class="overlay-anuncio-popout" x-show="anuncios.activo && anuncios.modo === 'popout' && mostrarPopoutAnuncio" style="display: none;">
+        <div class="anuncio-popout-card">
+            <button type="button" class="anuncio-cerrar-btn" @click.stop="cerrarPopoutAnuncio()">&times;</button>
+            <div class="anuncio-badge-emergente">🔥 PATROCINADO · HOURTZ</div>
+            <div class="anuncio-popout-body" @click="abrirEnlaceAnuncio()">
+                <div class="anuncio-popout-img-wrapper">
+                    <img src="0_imagenes/anuncio_horizontal.jpg" alt="Hourtz Preproducción Musical" class="anuncio-img-horizontal">
+                </div>
+                <h3 x-text="anuncios.titulo || 'Hourtz'"></h3>
+                <p>Preproducción Musical · Conoce la plataforma oficial.</p>
+                <button type="button" class="btn-exito" style="margin-top: 10px; width: 100%;">🚀 ¡Visitar Sitio Oficial!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
     <!-- SECCIÓN 1: MENÚ PRINCIPAL + FOLLETO CUMPLEAÑOS 20% OFF     -->
     <!-- ========================================================== -->
     <main class="contenido-panel" x-show="vista === 'menu'">
@@ -290,6 +327,7 @@
                 <div class="lang-pill-group" style="width: 100%; justify-content: center; margin-bottom: 6px;">
                     <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'es' }" @click="cambiarIdiomaVivo('es')">🇪🇸 Español</button>
                     <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'en' }" @click="cambiarIdiomaVivo('en')">🇺🇸 English</button>
+                    <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'he' }" @click="cambiarIdiomaVivo('he')">🇮🇱 עִבְרִית (Israelí)</button>
                 </div>
 
                 <div class="grilla-dos-cols">

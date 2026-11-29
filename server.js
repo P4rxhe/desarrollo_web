@@ -97,7 +97,7 @@ function sanitizarUsuario(doc, rolOverride) {
     rol,
     isAdminCero,
     master: Boolean(doc.master || isAdminCero),
-    idioma: doc.idioma === 'en' ? 'en' : 'es',
+    idioma: ['en', 'he'].includes(doc.idioma) ? doc.idioma : 'es',
     fechaNacimiento: doc.fechaNacimiento || '',
     turno: doc.turno || '',
     activo: doc.activo !== false,
@@ -232,7 +232,7 @@ app.post('/api/registro', async (req, res) => {
     const correo = (req.body.correo || req.body.usuario || '').trim().toLowerCase();
     const password = String(req.body.password || req.body.clave || req.body.pass || '').trim();
     const fechaNacimiento = (req.body.fechaNacimiento || '').trim();
-    const idioma = req.body.idioma === 'en' ? 'en' : 'es';
+    const idioma = ['en', 'he'].includes(req.body.idioma) ? req.body.idioma : 'es';
 
     if (!nombre || nombre.length < 2) {
       return res.status(400).json({ mensaje: 'Ingresa un nombre válido (mínimo 2 caracteres).' });
@@ -354,8 +354,8 @@ app.put('/api/perfil', autenticarJWT, async (req, res) => {
     }
 
     if (idioma !== undefined) {
-      if (!['es', 'en'].includes(idioma)) {
-        return res.status(400).json({ mensaje: 'Idioma no soportado (use "es" o "en").' });
+      if (!['es', 'en', 'he'].includes(idioma)) {
+        return res.status(400).json({ mensaje: 'Idioma no soportado (use "es", "en" o "he").' });
       }
       updates.idioma = idioma;
     }
@@ -762,11 +762,11 @@ app.delete('/api/pcs/:id', autenticarJWT, requerirRol('admin'), async (req, res)
   }
 });
 
-// --- Precios y Tarifas ---
+// --- Precios, Tarifas y Configuración de Anuncios ---
 app.get('/api/precios', autenticarJWT, async (req, res) => {
   try {
     const doc = await db.collection('precios').findOne({});
-    return res.json(doc || { tarifas: await obtenerTarifasActuales(), catalogo: [] });
+    return res.json(doc || { tarifas: await obtenerTarifasActuales(), catalogo: [], anuncios: { activo: false, modo: 'permanente', titulo: 'Hourtz', url: 'http://184.197.72.83/' } });
   } catch (err) {
     return res.status(500).json({ mensaje: 'Error al consultar precios.' });
   }
@@ -788,16 +788,43 @@ async function actualizarPreciosHandler(req, res) {
       }
     }
 
-    const existente = await db.collection('precios').findOne({});
-    if (existente && existente.tarifas) {
-      const merged = { ...existente.tarifas, ...tarifasLimpias };
-      await db.collection('precios').updateOne({ _id: existente._id }, { $set: { tarifas: merged } });
-    } else {
-      await db.collection('precios').updateOne({}, { $set: { tarifas: tarifasLimpias } }, { upsert: true });
+    const updates = {};
+    if (Object.keys(tarifasLimpias).length > 0) {
+      updates.tarifas = tarifasLimpias;
     }
-    return res.json({ mensaje: 'Lista de precios actualizada en MongoDB.', tarifas: tarifasLimpias });
+
+    // Configuración global de anuncios en MongoDB (activo, modo: 'permanente' | 'popout')
+    if (req.body.anuncios !== undefined) {
+      const an = req.body.anuncios || {};
+      updates.anuncios = {
+        activo: Boolean(an.activo),
+        modo: an.modo === 'popout' ? 'popout' : 'permanente',
+        titulo: String(an.titulo || 'Hourtz'),
+        url: String(an.url || 'http://184.197.72.83/'),
+        actualizadoPor: req.user.correo,
+        fechaActualizacion: new Date()
+      };
+    }
+
+    const existente = await db.collection('precios').findOne({});
+    if (existente) {
+      const mergedTarifas = updates.tarifas ? { ...(existente.tarifas || {}), ...updates.tarifas } : existente.tarifas;
+      const setObj = {};
+      if (mergedTarifas) setObj.tarifas = mergedTarifas;
+      if (updates.anuncios) setObj.anuncios = updates.anuncios;
+      await db.collection('precios').updateOne({ _id: existente._id }, { $set: setObj });
+    } else {
+      await db.collection('precios').updateOne({}, { $set: updates }, { upsert: true });
+    }
+
+    const docActualizado = await db.collection('precios').findOne({});
+    return res.json({
+      mensaje: 'Configuración actualizada en MongoDB.',
+      tarifas: docActualizado.tarifas,
+      anuncios: docActualizado.anuncios
+    });
   } catch (error) {
-    return res.status(500).json({ mensaje: 'Error al actualizar precios.' });
+    return res.status(500).json({ mensaje: 'Error al actualizar precios y configuración: ' + error.message });
   }
 }
 

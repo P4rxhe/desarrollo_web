@@ -24,6 +24,7 @@ document.addEventListener('alpine:init', () => {
 
         inventarioPCs: [],
         precios: { horaBase: 2500, horaExtra: 1000, gatoBase: 0, gatoExtra: 1500, bebida: 1200, snack: 800, imprimir: 150 },
+        anuncios: { activo: false, modo: 'permanente', titulo: 'Hourtz', url: 'http://184.197.72.83/' },
         cuentasSistema: [],
         inventarioGatos: [],
 
@@ -71,7 +72,12 @@ document.addEventListener('alpine:init', () => {
                     this.aplicarPerfilLocal(resPerfil.data);
                 }
                 if (resPCs.ok && Array.isArray(resPCs.data)) this.inventarioPCs = resPCs.data;
-                if (resPrecios.ok && resPrecios.data) this.precios = resPrecios.data.tarifas || resPrecios.data;
+                if (resPrecios.ok && resPrecios.data) {
+                    this.precios = resPrecios.data.tarifas || resPrecios.data;
+                    if (resPrecios.data.anuncios) {
+                        this.anuncios = { ...this.anuncios, ...resPrecios.data.anuncios };
+                    }
+                }
                 if (resCuentas.ok && Array.isArray(resCuentas.data)) this.cuentasSistema = resCuentas.data;
                 if (resGatos.ok && Array.isArray(resGatos.data)) this.inventarioGatos = resGatos.data;
             } catch (err) {
@@ -234,17 +240,21 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
-        // --- 2. Gestión de Precios ---
+        // --- 2. Gestión de Precios y Anuncios ---
         async guardarPrecios() {
             try {
                 const { ok, data } = await window.apiFetch('/api/precios', {
                     method: 'POST',
-                    body: JSON.stringify(this.precios)
+                    body: JSON.stringify({
+                        tarifas: this.precios,
+                        anuncios: this.anuncios
+                    })
                 });
                 if (ok) {
-                    window.CyberToast.show(data.mensaje || 'Precios actualizados.', 'success');
+                    if (data.anuncios) this.anuncios = { ...this.anuncios, ...data.anuncios };
+                    window.CyberToast.show(data.mensaje || 'Precios y anuncios guardados en MongoDB.', 'success');
                 } else {
-                    window.CyberToast.show(data.mensaje || 'Error al guardar precios.', 'error');
+                    window.CyberToast.show(data.mensaje || 'Error al guardar.', 'error');
                 }
             } catch {
                 window.CyberToast.show('Error de conexión.', 'error');
