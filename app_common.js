@@ -76,6 +76,21 @@ window.CyberAuth = {
     }
 };
 
+window.resolveApiUrl = function (url) {
+    if (!url || /^https?:\/\//i.test(url)) return url;
+    const isLocalStatic =
+        window.location.protocol === 'file:' ||
+        ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
+            window.location.port !== '3000' &&
+            window.location.port !== '' &&
+            window.location.port !== '80' &&
+            window.location.port !== '443');
+    if (isLocalStatic && url.startsWith('/api')) {
+        return `http://localhost:3000${url}`;
+    }
+    return url;
+};
+
 window.apiFetch = async function (url, options = {}) {
     const token = window.CyberAuth.getToken();
     const headers = { ...(options.headers || {}) };
@@ -87,7 +102,7 @@ window.apiFetch = async function (url, options = {}) {
         headers['Authorization'] = `Bearer ${token}`;
     }
 
-    const res = await fetch(url, { ...options, headers });
+    const res = await fetch(window.resolveApiUrl(url), { ...options, headers });
     let data = null;
     try {
         data = await res.json();
