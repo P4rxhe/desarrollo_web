@@ -105,7 +105,7 @@
     <!-- ========================================================== -->
     <!-- MÓDULO 1: MONITOREO INTERACTIVO DE COMPUTADORES            -->
     <!-- ========================================================== -->
-    <section class="contenido-panel" x-show="vista === 'sec-estados'" style="display: none;">
+    <section class="contenido-panel" x-show="vista === 'sec-estados'" x-transition.opacity.duration.250ms style="display: none;">
         <div class="tarjeta-trabajo">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
                 <h2 style="margin: 0;">🖥 <span x-text="t('pcMonitoringTitle')"></span></h2>
@@ -142,36 +142,19 @@
                                 </div>
                             </template>
 
-                            <!-- OCUPADO: Monitor moderno con pantalla prendida animada -->
+                            <!-- OCUPADO: Imagen PC_funcionando.png con halo neón -->
                             <template x-if="pc.estado === 'Ocupado'">
-                                <div class="monitor-moderno">
-                                    <div class="monitor-marco" style="border-color: #38bdf8;">
-                                        <div class="monitor-pantalla encendida">
-                                            <div class="cyber-bars">
-                                                <span></span><span></span><span></span><span></span><span></span>
-                                            </div>
-                                            <div class="texto-encendido">ACTIVO</div>
-                                        </div>
-                                    </div>
-                                    <div class="monitor-cuello"></div>
-                                    <div class="monitor-base"></div>
+                                <div class="pc-imagen-estado ocupado">
+                                    <img src="0_imagenes/PC_funcionando.png" alt="PC en funcionamiento">
+                                    <span class="pc-estado-tag tag-activo">ACTIVO</span>
                                 </div>
                             </template>
 
-                            <!-- MANTENIMIENTO: Computador antiguo CRT en revisión -->
+                            <!-- MANTENIMIENTO: Imagen PC_mantenimiento.png con indicador técnico -->
                             <template x-if="pc.estado === 'Mantenimiento'">
-                                <div class="pc-crt-retro">
-                                    <div class="crt-carcasa">
-                                        <div class="crt-pantalla">
-                                            <div class="crt-scanlines"></div>
-                                            <div class="crt-engranaje">⚙️</div>
-                                            <div class="crt-texto">REVISIÓN CRT</div>
-                                        </div>
-                                    </div>
-                                    <div class="crt-base-caja">
-                                        <div class="crt-diskette"></div>
-                                        <div class="crt-led-ambar"></div>
-                                    </div>
+                                <div class="pc-imagen-estado mantenimiento">
+                                    <img src="0_imagenes/PC_mantenimiento.png" alt="PC en mantenimiento">
+                                    <span class="pc-estado-tag tag-mant">MANTENIMIENTO</span>
                                 </div>
                             </template>
                         </div>

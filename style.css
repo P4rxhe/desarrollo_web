@@ -939,12 +939,78 @@ button:disabled {
 
 /* Ilustración interactiva del Monitor / PC */
 .pc-visual-stage {
-    height: 130px;
+    height: 146px;
     display: flex;
     align-items: center;
     justify-content: center;
     margin: 6px 0 12px;
     position: relative;
+}
+
+/* Imágenes reales de estado para Encargado (PC_funcionando.png / PC_mantenimiento.png) */
+.pc-imagen-estado {
+    width: 176px;
+    height: 134px;
+    border-radius: 14px;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease;
+}
+
+.pc-imagen-estado img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 8px;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pc-estacion-card:hover .pc-imagen-estado img {
+    transform: scale(1.05);
+}
+
+.pc-imagen-estado.ocupado {
+    background: radial-gradient(circle at center, rgba(56, 189, 248, 0.22), rgba(15, 23, 42, 0.85));
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    box-shadow: 0 0 22px rgba(56, 189, 248, 0.22);
+    animation: pcFloat 3.4s ease-in-out infinite;
+}
+
+.pc-imagen-estado.mantenimiento {
+    background: radial-gradient(circle at center, rgba(245, 158, 11, 0.2), rgba(28, 22, 16, 0.88));
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    box-shadow: 0 0 18px rgba(245, 158, 11, 0.16);
+}
+
+.pc-estado-tag {
+    position: absolute;
+    bottom: 6px;
+    right: 8px;
+    font-family: var(--fuente-mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    backdrop-filter: blur(6px);
+}
+
+.pc-estado-tag.tag-activo {
+    background: rgba(14, 165, 233, 0.88);
+    color: #ffffff;
+}
+
+.pc-estado-tag.tag-mant {
+    background: rgba(245, 158, 11, 0.9);
+    color: #111827;
+}
+
+@keyframes pcFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
 }
 
 /* Monitor Moderno (Disponible / Ocupado) */
@@ -1320,6 +1386,25 @@ button:disabled {
     font-size: 12px !important;
     border-radius: 8px !important;
     background: rgba(255, 255, 255, 0.12) !important;
+    transition: transform 0.18s ease, background 0.18s ease;
+}
+.btn-snake-mini:hover {
+    background: rgba(52, 211, 153, 0.28) !important;
+    transform: translateY(-1px);
+}
+.btn-snake-mini.activo {
+    background: rgba(16, 185, 129, 0.45) !important;
+    border: 1px solid #34d399 !important;
+    color: #ecfdf5 !important;
+}
+
+.snake-speed-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 0 0 10px;
+    flex-wrap: wrap;
 }
 
 .boton-cerrar-snake {

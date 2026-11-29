@@ -185,21 +185,32 @@ document.addEventListener('alpine:init', () => {
 });
 
 /* ========================================================================== */
-/* MOTOR DE CYBERSNAKE v2 (Grid Neon, Cola de Direcciones, WASD, Touch, Pausa)*/
+/* MOTOR DE CYBERSNAKE v3 (60fps Lerp, Partículas, Cola de Direcciones, Touch)*/
 /* ========================================================================== */
-let bucleJuegoSnake = null;
+let rafSnake = null;
 let serpiente = [];
+let serpientePrev = [];
+let particulasSnake = [];
 let comida = { x: 0, y: 0 };
-let dx = 20;
+let dx = 24;
 let dy = 0;
 let colaDirecciones = [];
 let puntuacionSnake = 0;
 let recordSnake = parseInt(localStorage.getItem('cybercate_snake_best') || '0', 10) || 0;
 let juegoPausado = false;
 let juegoTerminado = false;
-let velocidadMs = 115;
+let velocidadBaseMs = 105;
+let velocidadMs = 105;
+let ultimoTickSnake = 0;
 let pulsoComida = 0;
 const cuadricula = 24; // 480 / 24 = 20x20 celdas exactas
+
+function cambiarVelocidadBaseSnake(ms, btn) {
+    velocidadBaseMs = ms;
+    velocidadMs = Math.max(55, velocidadBaseMs - Math.floor(puntuacionSnake / 5) * 6);
+    document.querySelectorAll('[data-snake-speed]').forEach(el => el.classList.remove('activo'));
+    if (btn) btn.classList.add('activo');
+}
 
 function iniciarJuegoSnake() {
     const canvas = document.getElementById('lienzo-snake');
@@ -207,22 +218,27 @@ function iniciarJuegoSnake() {
 
     const pantallaPerdiste = document.getElementById('pantalla-perdiste');
     const pantallaPausa = document.getElementById('pantalla-pausa-snake');
+    const btnPausa = document.getElementById('btn-pausa-snake');
     if (pantallaPerdiste) pantallaPerdiste.style.display = 'none';
     if (pantallaPausa) pantallaPausa.style.display = 'none';
+    if (btnPausa) btnPausa.innerText = '⏸ Pausa';
 
     juegoPausado = false;
     juegoTerminado = false;
     puntuacionSnake = 0;
-    velocidadMs = 115;
+    velocidadMs = velocidadBaseMs;
     colaDirecciones = [];
+    particulasSnake = [];
 
     serpiente = [
         { x: cuadricula * 10, y: cuadricula * 10 },
         { x: cuadricula * 9, y: cuadricula * 10 },
         { x: cuadricula * 8, y: cuadricula * 10 }
     ];
+    serpientePrev = serpiente.map(s => ({ ...s }));
     dx = cuadricula;
     dy = 0;
+    ultimoTickSnake = performance.now();
 
     actualizarMarcadoresSnake();
     generarComidaSnake(canvas);
@@ -231,17 +247,27 @@ function iniciarJuegoSnake() {
     document.addEventListener('keydown', manejarTeclasSnake);
     configurarSwipeSnake(canvas);
 
-    reiniciarLoopSnake(canvas);
-}
-
-function reiniciarLoopSnake(canvas) {
-    if (bucleJuegoSnake) clearInterval(bucleJuegoSnake);
-    bucleJuegoSnake = setInterval(() => actualizarJuegoSnake(canvas), velocidadMs);
+    if (rafSnake) cancelAnimationFrame(rafSnake);
+    const loop = (ahora) => {
+        if (!rafSnake) return;
+        if (!juegoPausado && !juegoTerminado) {
+            if (ahora - ultimoTickSnake >= velocidadMs) {
+                ultimoTickSnake = ahora;
+                actualizarJuegoSnake(canvas);
+            }
+            const progreso = Math.min(1, Math.max(0, (ahora - ultimoTickSnake) / velocidadMs));
+            dibujarEscenaSnake(canvas, progreso);
+        } else {
+            dibujarEscenaSnake(canvas, 1);
+        }
+        rafSnake = requestAnimationFrame(loop);
+    };
+    rafSnake = requestAnimationFrame(loop);
 }
 
 function detenerJuegoSnake() {
-    if (bucleJuegoSnake) clearInterval(bucleJuegoSnake);
-    bucleJuegoSnake = null;
+    if (rafSnake) cancelAnimationFrame(rafSnake);
+    rafSnake = null;
     document.removeEventListener('keydown', manejarTeclasSnake);
 }
 
@@ -342,6 +368,23 @@ function actualizarMarcadoresSnake() {
     if (nivelEl) nivelEl.innerText = nivel;
 }
 
+function crearParticulasSnake(x, y) {
+    const colores = ['#fbbf24', '#34d399', '#38bdf8', '#f472b6'];
+    for (let i = 0; i < 14; i++) {
+        const angulo = (Math.PI * 2 * i) / 14 + Math.random() * 0.3;
+        const vel = 1.4 + Math.random() * 2.6;
+        particulasSnake.push({
+            x: x + cuadricula / 2,
+            y: y + cuadricula / 2,
+            vx: Math.cos(angulo) * vel,
+            vy: Math.sin(angulo) * vel,
+            vida: 1,
+            color: colores[i % colores.length],
+            radio: 2.2 + Math.random() * 2.2
+        });
+    }
+}
+
 function actualizarJuegoSnake(canvas) {
     if (juegoPausado || juegoTerminado) return;
 
@@ -362,7 +405,6 @@ function actualizarJuegoSnake(canvas) {
         serpiente.some(seg => seg.x === cabeza.x && seg.y === cabeza.y)
     ) {
         juegoTerminado = true;
-        clearInterval(bucleJuegoSnake);
         const pantallaPerdiste = document.getElementById('pantalla-perdiste');
         const resumen = document.getElementById('resumen-final-snake');
         if (resumen) {
@@ -372,6 +414,7 @@ function actualizarJuegoSnake(canvas) {
         return;
     }
 
+    serpientePrev = serpiente.map(seg => ({ ...seg }));
     serpiente.unshift(cabeza);
 
     if (cabeza.x === comida.x && cabeza.y === comida.y) {
@@ -381,32 +424,34 @@ function actualizarJuegoSnake(canvas) {
             localStorage.setItem('cybercate_snake_best', String(recordSnake));
         }
 
+        crearParticulasSnake(comida.x, comida.y);
         // Acelerar sutilmente cada 5 puntos hasta un límite cómodo
-        const nuevaVelocidad = Math.max(65, 115 - Math.floor(puntuacionSnake / 5) * 8);
-        if (nuevaVelocidad !== velocidadMs) {
-            velocidadMs = nuevaVelocidad;
-            reiniciarLoopSnake(canvas);
-        }
+        velocidadMs = Math.max(55, velocidadBaseMs - Math.floor(puntuacionSnake / 5) * 6);
 
         actualizarMarcadoresSnake();
         generarComidaSnake(canvas);
+        serpientePrev.push({ ...serpientePrev[serpientePrev.length - 1] });
     } else {
         serpiente.pop();
     }
-
-    dibujarEscenaSnake(canvas);
 }
 
-function dibujarEscenaSnake(canvas) {
+function dibujarEscenaSnake(canvas, progreso = 1) {
     const ctx = canvas.getContext('2d');
-    pulsoComida += 0.25;
+    pulsoComida += 0.09;
 
-    // Fondo cyber oscuro
-    ctx.fillStyle = '#070b14';
+    // Fondo cyber oscuro con viñeta sutil
+    const gradFondo = ctx.createRadialGradient(
+        canvas.width / 2, canvas.height / 2, 40,
+        canvas.width / 2, canvas.height / 2, canvas.width * 0.72
+    );
+    gradFondo.addColorStop(0, '#0b1224');
+    gradFondo.addColorStop(1, '#060913');
+    ctx.fillStyle = gradFondo;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     // Cuadrícula sutil futurista
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.065)';
     ctx.lineWidth = 1;
     for (let x = 0; x <= canvas.width; x += cuadricula) {
         ctx.beginPath();
@@ -421,50 +466,83 @@ function dibujarEscenaSnake(canvas) {
         ctx.stroke();
     }
 
-    // Comida neón pulsante
+    // Comida neón pulsante con anillo orbital
     const cx = comida.x + cuadricula / 2;
     const cy = comida.y + cuadricula / 2;
-    const radio = (cuadricula / 2 - 3) + Math.sin(pulsoComida) * 1.5;
+    const radio = (cuadricula / 2 - 4) + Math.sin(pulsoComida * 1.4) * 1.6;
 
     ctx.save();
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radio + 4, pulsoComida, pulsoComida + Math.PI * 1.35);
+    ctx.stroke();
+
     ctx.shadowColor = '#f59e0b';
-    ctx.shadowBlur = 14;
+    ctx.shadowBlur = 16;
     ctx.fillStyle = '#fbbf24';
     ctx.beginPath();
     ctx.arc(cx, cy, radio, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#fef3c7';
     ctx.beginPath();
-    ctx.arc(cx - 2, cy - 2, 3, 0, Math.PI * 2);
+    ctx.arc(cx - 2.5, cy - 2.5, 2.8, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // Serpiente con degradado neón y cabeza con ojos
-    serpiente.forEach((parte, idx) => {
+    // Partículas al comer
+    for (let i = particulasSnake.length - 1; i >= 0; i--) {
+        const p = particulasSnake[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vida -= 0.045;
+        if (p.vida <= 0) {
+            particulasSnake.splice(i, 1);
+            continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = p.vida;
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radio * p.vida, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    // Serpiente interpolada suavemente a 60fps
+    for (let idx = serpiente.length - 1; idx >= 0; idx--) {
+        const curr = serpiente[idx];
+        const prev = serpientePrev[idx] || curr;
+        const ix = prev.x + (curr.x - prev.x) * progreso;
+        const iy = prev.y + (curr.y - prev.y) * progreso;
         const esCabeza = idx === 0;
         const t = idx / Math.max(1, serpiente.length - 1);
+
         ctx.save();
-        ctx.fillStyle = esCabeza ? '#34d399' : (t < 0.5 ? '#10b981' : '#38bdf8');
+        ctx.fillStyle = esCabeza ? '#34d399' : (t < 0.45 ? '#10b981' : (t < 0.8 ? '#38bdf8' : '#818cf8'));
         if (esCabeza) {
             ctx.shadowColor = '#34d399';
-            ctx.shadowBlur = 12;
+            ctx.shadowBlur = 14;
         }
-        const pad = esCabeza ? 1.5 : 2.5;
-        const r = esCabeza ? 6 : 5;
-        dibujarRectRedondeado(ctx, parte.x + pad, parte.y + pad, cuadricula - pad * 2, cuadricula - pad * 2, r);
+        const pad = esCabeza ? 1.2 : 2.2;
+        const r = esCabeza ? 7 : 6;
+        dibujarRectRedondeado(ctx, ix + pad, iy + pad, cuadricula - pad * 2, cuadricula - pad * 2, r);
         ctx.fill();
         ctx.restore();
 
         if (esCabeza) {
+            // Orejitas cyber-gato sutiles y ojos direccionales
             ctx.fillStyle = '#070b14';
-            const ojo1 = { x: parte.x + (dx < 0 ? 6 : 15), y: parte.y + (dy > 0 ? 15 : 7) };
-            const ojo2 = { x: parte.x + (dx > 0 ? 15 : (dx < 0 ? 6 : 7)), y: parte.y + (dy < 0 ? 7 : 15) };
+            const ojo1 = { x: ix + (dx < 0 ? 6 : 15), y: iy + (dy > 0 ? 15 : 7) };
+            const ojo2 = { x: ix + (dx > 0 ? 15 : (dx < 0 ? 6 : 7)), y: iy + (dy < 0 ? 7 : 15) };
             ctx.beginPath();
-            ctx.arc(ojo1.x, ojo1.y, 2.2, 0, Math.PI * 2);
-            ctx.arc(ojo2.x, ojo2.y, 2.2, 0, Math.PI * 2);
+            ctx.arc(ojo1.x, ojo1.y, 2.3, 0, Math.PI * 2);
+            ctx.arc(ojo2.x, ojo2.y, 2.3, 0, Math.PI * 2);
             ctx.fill();
         }
-    });
+    }
 }
 
 function dibujarRectRedondeado(ctx, x, y, w, h, r) {
