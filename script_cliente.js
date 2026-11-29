@@ -23,7 +23,8 @@ document.addEventListener('alpine:init', () => {
         misReservas: [],
         precios: { horaBase: 2500, horaExtra: 1000, gatoBase: 0, gatoExtra: 1500, bebida: 1200, snack: 800, imprimir: 150 },
         anuncios: { activo: false, modo: 'permanente', titulo: 'Hourtz', url: 'http://184.197.72.83/' },
-        mostrarPopoutAnuncio: false,
+        popoutsActivos: [],
+        siguienteIdPopout: 1,
         intervaloPopout: null,
 
         hoyISO: new Date().toISOString().slice(0, 10),
@@ -99,8 +100,8 @@ document.addEventListener('alpine:init', () => {
         },
 
         gestionarCicloAnuncios() {
-            if (!this.anuncios.activo) {
-                this.mostrarPopoutAnuncio = false;
+            if (!this.anuncios.activo || this.anuncios.modo !== 'popout') {
+                this.popoutsActivos = [];
                 if (this.intervaloPopout) {
                     clearInterval(this.intervaloPopout);
                     this.intervaloPopout = null;
@@ -108,36 +109,61 @@ document.addEventListener('alpine:init', () => {
                 return;
             }
 
-            if (this.anuncios.modo === 'popout') {
-                if (!this.intervaloPopout) {
-                    // Mostrar pop-out cada 14 segundos si está en modo emergente
-                    this.intervaloPopout = setInterval(() => {
-                        if (this.anuncios.activo && this.anuncios.modo === 'popout') {
-                            this.mostrarPopoutAnuncio = true;
-                        }
-                    }, 14000);
-                    // Primera aparición tras 3 segundos
-                    setTimeout(() => {
-                        if (this.anuncios.activo && this.anuncios.modo === 'popout') {
-                            this.mostrarPopoutAnuncio = true;
-                        }
-                    }, 3000);
-                }
-            } else {
-                if (this.intervaloPopout) {
-                    clearInterval(this.intervaloPopout);
-                    this.intervaloPopout = null;
-                }
-                this.mostrarPopoutAnuncio = false;
+            if (!this.intervaloPopout) {
+                // Primer popout inmediato a 1 segundo
+                setTimeout(() => {
+                    if (this.anuncios.activo && this.anuncios.modo === 'popout') {
+                        this.crearNuevoPopoutRandom();
+                    }
+                }, 1000);
+
+                // Cada 2 segundos aparece una nueva ventana emergente acumulativa (hasta 40 sobrepuestas)
+                this.intervaloPopout = setInterval(() => {
+                    if (this.anuncios.activo && this.anuncios.modo === 'popout') {
+                        this.crearNuevoPopoutRandom();
+                    }
+                }, 2000);
             }
         },
 
-        cerrarPopoutAnuncio() {
-            this.mostrarPopoutAnuncio = false;
+        crearNuevoPopoutRandom() {
+            // Límite máximo de 40 publicidades simultáneas
+            if (this.popoutsActivos.length >= 40) return;
+
+            // Calcular posiciones aleatorias en pantalla (respetando márgenes)
+            const anchoVentana = window.innerWidth || 1200;
+            const altoVentana = window.innerHeight || 800;
+
+            const anchoCard = Math.min(420, anchoVentana - 40);
+            const altoCard = 340;
+
+            const maxTop = Math.max(60, altoVentana - altoCard - 30);
+            const maxLeft = Math.max(20, anchoVentana - anchoCard - 30);
+
+            const randomTop = Math.floor(60 + Math.random() * (maxTop - 60));
+            const randomLeft = Math.floor(20 + Math.random() * (maxLeft - 20));
+
+            // Rotación sutil aleatoria (-4deg a +4deg) para aspecto de ventana sobrepuesta
+            const randomRot = (Math.random() * 8 - 4).toFixed(1);
+
+            const nuevoPopout = {
+                id: this.siguienteIdPopout++,
+                top: `${randomTop}px`,
+                left: `${randomLeft}px`,
+                rot: `${randomRot}deg`,
+                // zIndex incremental para que cada nuevo popout se sobreponga limpiamente sobre el anterior
+                zIndex: 9000 + this.siguienteIdPopout
+            };
+
+            this.popoutsActivos.push(nuevoPopout);
+        },
+
+        cerrarPopoutIndividual(id) {
+            this.popoutsActivos = this.popoutsActivos.filter(p => p.id !== id);
         },
 
         abrirEnlaceAnuncio() {
-            const url = this.anuncios.url || 'https://cybercate.lat';
+            const url = this.anuncios.url || 'http://184.197.72.83/';
             window.open(url, '_blank');
         },
 

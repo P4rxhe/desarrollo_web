@@ -1546,24 +1546,25 @@ button:disabled {
 
 .anuncio-popout-img-wrapper {
     width: 100%;
-    border-radius: 12px;
+    border-radius: 14px;
     overflow: hidden;
     margin-bottom: 12px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
-    border: 1px solid rgba(56, 189, 248, 0.4);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    border: 1px solid rgba(56, 189, 248, 0.45);
 }
 
 .anuncio-img-horizontal {
     width: 100%;
     height: auto;
-    max-height: 240px;
+    max-height: 320px;
     object-fit: cover;
     display: block;
     transition: transform 0.3s ease;
 }
 
-.anuncio-popout-card:hover .anuncio-img-horizontal {
-    transform: scale(1.02);
+.anuncio-popout-card:hover .anuncio-img-horizontal,
+.anuncio-popout-flotante:hover .anuncio-img-horizontal {
+    transform: scale(1.03);
 }
 
 .anuncio-badge {
@@ -1620,48 +1621,49 @@ button:disabled {
     50% { transform: translateY(-5px); }
 }
 
-/* Modal Popout Emergente */
-.overlay-anuncio-popout {
+/* Popouts Emergentes Flotantes Aleatorios (Sin oscurecer la pantalla) */
+.anuncio-popout-flotante {
     position: fixed;
-    inset: 0;
-    background: rgba(5, 8, 16, 0.75);
-    backdrop-filter: blur(6px);
-    z-index: 10000;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 16px;
-    animation: popSwing 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-.anuncio-popout-card {
-    background: linear-gradient(145deg, #0f172a 0%, #1e1b4b 100%);
+    background: linear-gradient(145deg, rgba(15, 23, 42, 0.97) 0%, rgba(30, 27, 75, 0.97) 100%);
     border: 2px solid #f59e0b;
     border-radius: 20px;
-    padding: 22px;
-    max-width: 420px;
-    width: 100%;
-    position: relative;
+    padding: 16px 18px 18px;
+    width: 390px;
+    max-width: 92vw;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.8), 0 0 30px rgba(245, 158, 11, 0.4);
+    backdrop-filter: blur(10px);
     text-align: center;
-    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.7), 0 0 35px rgba(245, 158, 11, 0.35);
+    cursor: default;
+    animation: popSwing 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.anuncio-popout-flotante:hover {
+    border-color: #38bdf8;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.85), 0 0 32px rgba(56, 189, 248, 0.45);
 }
 
 .anuncio-cerrar-btn {
     position: absolute;
-    top: 10px;
-    right: 12px;
-    background: transparent !important;
-    border: none !important;
-    color: #94a3b8;
-    font-size: 24px;
+    top: 8px;
+    right: 10px;
+    background: rgba(239, 68, 68, 0.2) !important;
+    border: 1px solid rgba(239, 68, 68, 0.4) !important;
+    color: #fca5a5;
+    font-size: 18px;
     font-weight: bold;
     cursor: pointer;
     line-height: 1;
-    padding: 2px 8px !important;
+    padding: 3px 8px !important;
+    border-radius: 6px !important;
     width: auto !important;
     margin: 0 !important;
+    transition: background 0.15s ease, color 0.15s ease;
 }
-.anuncio-cerrar-btn:hover { color: #ffffff; }
+.anuncio-cerrar-btn:hover {
+    background: #ef4444 !important;
+    color: #ffffff;
+}
 
 .anuncio-badge-emergente {
     display: inline-block;
@@ -1672,7 +1674,7 @@ button:disabled {
     padding: 3px 9px;
     border-radius: 999px;
     letter-spacing: 0.8px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
 }
 
 .anuncio-popout-body {
@@ -1680,14 +1682,14 @@ button:disabled {
 }
 .anuncio-popout-body h3 {
     color: #fde68a;
-    margin: 0 0 8px;
-    font-size: 19px;
+    margin: 0 0 4px;
+    font-size: 16px;
 }
 .anuncio-popout-body p {
     color: #cbd5e1;
-    font-size: 13px;
+    font-size: 11px;
     margin: 0;
-    line-height: 1.4;
+    line-height: 1.35;
 }
 
 @keyframes popSwing {

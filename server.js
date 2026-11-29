@@ -1448,7 +1448,26 @@ async function iniciarServidor() {
   adminCollection = db.collection('administradores');
 
   await inicializarDatosYMigrar();
-  console.log('Conectado exitosamente a MongoDB Atlas (Base: cybercate) con contraseñas encriptadas (bcrypt)');
+
+  // Índices de alto rendimiento en MongoDB Atlas (búsquedas O(1) en logins, tokens y consultas)
+  await Promise.all([
+    clientesCollection.createIndex({ correo: 1 }, { unique: true }).catch(() => {}),
+    clientesCollection.createIndex({ id: 1 }).catch(() => {}),
+    adminCollection.createIndex({ correo: 1 }, { unique: true }).catch(() => {}),
+    adminCollection.createIndex({ id: 1 }).catch(() => {}),
+    encargadosCollection.createIndex({ correo: 1 }, { unique: true }).catch(() => {}),
+    encargadosCollection.createIndex({ id: 1 }).catch(() => {}),
+    db.collection('pcs').createIndex({ id: 1 }, { unique: true }).catch(() => {}),
+    db.collection('pcs').createIndex({ estado: 1 }).catch(() => {}),
+    db.collection('reservas').createIndex({ usuarioId: 1 }).catch(() => {}),
+    db.collection('reservas').createIndex({ correo: 1 }).catch(() => {}),
+    db.collection('reservas').createIndex({ estado: 1 }).catch(() => {}),
+    db.collection('sesiones').createIndex({ pc: 1 }).catch(() => {}),
+    db.collection('sesiones').createIndex({ cerrado: 1 }).catch(() => {}),
+    db.collection('gatos').createIndex({ nombre: 1 }).catch(() => {})
+  ]);
+
+  console.log('Conectado exitosamente a MongoDB Atlas (Base: cybercate) con contraseñas encriptadas (bcrypt) e índices optimizados');
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`API CyberCaté escuchando en http://localhost:${PORT}`);

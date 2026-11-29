@@ -80,22 +80,27 @@
     </div>
 
     <!-- ========================================================== -->
-    <!-- ANUNCIO POPOUT / POP-SWING EMERGENTE (HORIZONTAL)          -->
+    <!-- ANUNCIOS POPOUT EMERGENTES FLOTANTES (REITERADOS CADA 15s)-->
     <!-- ========================================================== -->
-    <div class="overlay-anuncio-popout" x-show="anuncios.activo && anuncios.modo === 'popout' && mostrarPopoutAnuncio" style="display: none;">
-        <div class="anuncio-popout-card">
-            <button type="button" class="anuncio-cerrar-btn" @click.stop="cerrarPopoutAnuncio()">&times;</button>
-            <div class="anuncio-badge-emergente">🔥 PATROCINADO · HOURTZ</div>
-            <div class="anuncio-popout-body" @click="abrirEnlaceAnuncio()">
-                <div class="anuncio-popout-img-wrapper">
-                    <img src="0_imagenes/anuncio_horizontal.jpg" alt="Hourtz Preproducción Musical" class="anuncio-img-horizontal">
+    <template x-if="anuncios.activo && anuncios.modo === 'popout'">
+        <div>
+            <template x-for="pop in popoutsActivos" :key="pop.id">
+                <div class="anuncio-popout-flotante"
+                     :style="`top: ${pop.top}; left: ${pop.left}; transform: rotate(${pop.rot}); z-index: ${pop.zIndex};`">
+                    <button type="button" class="anuncio-cerrar-btn" @click.stop="cerrarPopoutIndividual(pop.id)">&times;</button>
+                    <div class="anuncio-badge-emergente">🔥 HOURTZ · PREPRODUCCIÓN</div>
+                    <div class="anuncio-popout-body" @click="abrirEnlaceAnuncio()">
+                        <div class="anuncio-popout-img-wrapper">
+                            <img src="0_imagenes/anuncio_horizontal.jpg" alt="Hourtz Preproducción Musical" class="anuncio-img-horizontal">
+                        </div>
+                        <h3 x-text="anuncios.titulo || 'Hourtz'"></h3>
+                        <p>Preproducción Musical · ¡Haz clic para visitar!</p>
+                        <button type="button" class="btn-exito" style="margin-top: 8px; width: 100%; font-size: 12px; padding: 7px 10px;">🚀 ¡Visitar Sitio!</button>
+                    </div>
                 </div>
-                <h3 x-text="anuncios.titulo || 'Hourtz'"></h3>
-                <p>Preproducción Musical · Conoce la plataforma oficial.</p>
-                <button type="button" class="btn-exito" style="margin-top: 10px; width: 100%;">🚀 ¡Visitar Sitio Oficial!</button>
-            </div>
+            </template>
         </div>
-    </div>
+    </template>
 
     <!-- ========================================================== -->
     <!-- SECCIÓN 1: MENÚ PRINCIPAL + FOLLETO CUMPLEAÑOS 20% OFF     -->
