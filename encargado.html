@@ -10,79 +10,206 @@
 <body class="bg-encargado layout-panel" x-data="encargadoApp()" x-cloak>
 
     <!-- ========================================================== -->
-    <!-- SECCIÓN 1: CABECERA SUPERIOR Y MENÚ DE PERFIL              -->
+    <!-- CABECERA FUTURISTA DEL ENCARGADO (SIN BOTÓN DE AYUDA)      -->
     <!-- ========================================================== -->
     <header class="cabecera-dashboard">
         <div class="cabecera-izquierda">
             <button x-show="vista !== 'menu'" @click="volverAlMenu()" class="btn-atras" title="Volver al menú principal">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icono-casa" style="width: 24px; height: 24px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
             </button>
-            <h1 class="cabecera-titulo">Encargado<span class="ruta-pequena" x-text="tituloRuta"></span></h1>
+            <div class="cabecera-logo-mini" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3.1-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z"/>
+                </svg>
+            </div>
+            <h1 class="cabecera-titulo">
+                <span x-text="t('brand')"></span> · <span x-text="t('staffRole')"></span>
+                <span class="ruta-pequena" x-text="tituloRuta"></span>
+            </h1>
         </div>
-        
-        <div class="cabecera-derecha perfil-contenedor" @click.outside="menuPerfil = false">
-            <button type="button" class="btn-perfil" @click="menuPerfil = !menuPerfil" x-text="inicialPerfil" title="Perfil de Usuario"></button>
-            <div class="menu-desplegable" x-show="menuPerfil" style="display: none;" x-transition>
-                <button type="button" @click="irConfiguraciones()">Configuraciones</button>
-                <button type="button" @click="cerrarSesion()">Cerrar sesión</button>
+
+        <div class="cabecera-derecha">
+            <span class="badge-rol-nav">
+                🖥 <span x-text="`${pcsDisponibles.length}/${estadoPCs.length}`"></span>
+            </span>
+
+            <div class="perfil-contenedor" @click.outside="menuPerfil = false">
+                <button type="button" class="btn-perfil-chip" @click="menuPerfil = !menuPerfil" title="Perfil y Configuraciones">
+                    <span class="avatar-circulo" x-text="inicialPerfil"></span>
+                    <span class="perfil-nombre-nav" x-text="datosPerfil.nickname || datosPerfil.nombre"></span>
+                    <span style="font-size: 11px;">▾</span>
+                </button>
+                <div class="menu-desplegable" x-show="menuPerfil" style="display: none;" x-transition>
+                    <div class="menu-desplegable-header">
+                        <strong x-text="datosPerfil.nombre"></strong>
+                        <span x-text="datosPerfil.correo"></span>
+                    </div>
+                    <button type="button" @click="irConfiguraciones()">⚙️ <span x-text="t('settings')"></span></button>
+                    <button type="button" @click="cerrarSesion()">🚪 <span x-text="t('logout')"></span></button>
+                </div>
             </div>
         </div>
-
-        <!-- Botón de Ayuda Absoluto (Debajo de perfil) -->
-    <div class="contenedor-ayuda-absoluto">
-        <button type="button" @click="mostrarAyuda = !mostrarAyuda" class="btn-ayuda-alpine">
-            <span x-text="mostrarAyuda ? '✖ Ocultar instrucciones' : 'Instrucciones'"></span>
-        </button>
-        <div x-show="mostrarAyuda" class="caja-ayuda-alpine" style="display: none;" x-transition>
-            <strong>Guía de uso:</strong> Todos los registros se cargan dinámicamente desde archivos JSON mediante <code>fetch()</code>. <em>Importante: Los cambios o registros nuevos que agregues se guardan en la memoria de la sesión y se perderán al recargar la página.</em>
-        </div>
-    </div>
-
     </header>
 
-    <div style="padding: 15px 35px 0 35px;">
-        <div x-show="cargando" class="estado-alerta estado-cargando">Cargando datos JSON...</div>
+    <div class="contenido-panel" style="padding-bottom: 0;" x-show="cargando || errorCarga">
+        <div x-show="cargando" class="estado-alerta estado-cargando" x-text="lang === 'en' ? 'Syncing shift operations...' : 'Sincronizando operaciones del turno...'"></div>
         <div x-show="errorCarga" class="estado-alerta estado-error" x-text="errorCarga"></div>
     </div>
 
     <!-- ========================================================== -->
-    <!-- SECCIÓN 2: MENÚ PRINCIPAL DE 7 BOTONES DEL ENCARGADO       -->
+    <!-- MENÚ PRINCIPAL DEL ENCARGADO (7 MÓDULOS)                   -->
     <!-- ========================================================== -->
     <main class="contenido-panel" x-show="vista === 'menu'">
         <div class="grilla-botones">
-            <div class="item-grilla"><button class="btn-estados-pc" @click="abrirSeccion('sec-estados', 'Estados del PC')"></button><p>Estados del PC</p></div>
-            <div class="item-grilla"><button class="btn-agregar-cliente" @click="abrirSeccion('sec-agregar-cliente', 'Agregar Cliente')"></button><p>Agregar Cliente</p></div>
-            <div class="item-grilla"><button class="btn-acompanantes" @click="abrirSeccion('sec-estado-acompanantes', 'Estado de Acompañantes')"></button><p>Estado de Acompañantes</p></div>
-            <div class="item-grilla"><button class="btn-historial" @click="abrirSeccion('sec-historial', 'Historial')"></button><p>Historial</p></div>
-            <div class="item-grilla"><button class="btn-agregar-servicio" @click="abrirSeccion('sec-agregar-servicio', 'Modificar Sesión')"></button><p>Modificar Sesión</p></div>
-            <div class="item-grilla"><button class="btn-consultar-registro" @click="abrirSeccion('sec-consultar-registro', 'Consultar Registro')"></button><p>Consultar Registro</p></div>
-            <div class="item-grilla"><button class="btn-cierre-caja" @click="abrirSeccion('sec-cierre-caja', 'Cierre de Caja')"></button><p>Cierre de Caja</p></div>
+            <div class="item-grilla" @click="abrirSeccion('sec-estados', t('modPcStatus'))">
+                <button type="button" class="btn-estados-pc"></button>
+                <p x-text="t('modPcStatus')"></p>
+                <small x-text="`${pcsOcupados.length} en sesión · ${pcsDisponibles.length} libres`"></small>
+            </div>
+            <div class="item-grilla" @click="abrirSeccion('sec-agregar-cliente', t('modAddClient'))">
+                <button type="button" class="btn-agregar-cliente"></button>
+                <p x-text="t('modAddClient')"></p>
+                <small>Iniciar sesión en PC y asignar gato</small>
+            </div>
+            <div class="item-grilla" @click="abrirSeccion('sec-estado-acompanantes', t('modCompanions'))">
+                <button type="button" class="btn-acompanantes"></button>
+                <p x-text="t('modCompanions')"></p>
+                <small>Asistencia y horarios (10:00 - 02:00)</small>
+            </div>
+            <div class="item-grilla" @click="abrirSeccion('sec-historial', t('modHistory'))">
+                <button type="button" class="btn-historial"></button>
+                <p x-text="t('modHistory')"></p>
+                <small>Sesiones del turno y cierres previos</small>
+            </div>
+            <div class="item-grilla" @click="abrirSeccion('sec-agregar-servicio', t('modModifySession'))">
+                <button type="button" class="btn-agregar-servicio"></button>
+                <p x-text="t('modModifySession')"></p>
+                <small>Cambiar gato, agregar horas o snacks</small>
+            </div>
+            <div class="item-grilla" @click="abrirSeccion('sec-consultar-registro', t('modBookings'))">
+                <button type="button" class="btn-consultar-registro"></button>
+                <p x-text="t('modBookings')"></p>
+                <small x-text="`${reservasPendientes.length} reservas pendientes`"></small>
+            </div>
+            <div class="item-grilla" @click="abrirSeccion('sec-cierre-caja', t('modCashClose'))">
+                <button type="button" class="btn-cierre-caja"></button>
+                <p x-text="t('modCashClose')"></p>
+                <small x-text="`Recaudado: $${ingresosTotales.toLocaleString()}`"></small>
+            </div>
         </div>
     </main>
 
     <!-- ========================================================== -->
-    <!-- SECCIÓN 3: MÓDULO 1 - MONITOREO DE ESTADOS DEL PC          -->
-    <!-- Muestra tarjetas con el estado en vivo de cada computador. -->
+    <!-- MÓDULO 1: MONITOREO INTERACTIVO DE COMPUTADORES            -->
     <!-- ========================================================== -->
-    <section class="contenido-panel seccion-funcional" x-show="vista === 'sec-estados'" style="display: none;">
+    <section class="contenido-panel" x-show="vista === 'sec-estados'" style="display: none;">
         <div class="tarjeta-trabajo">
-            <h2>Monitoreo de Equipos</h2>
-            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 15px; margin-top: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                <h2 style="margin: 0;">🖥 <span x-text="t('pcMonitoringTitle')"></span></h2>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <span class="pill pill-verde" x-text="`${t('pcAvailable')}: ${pcsDisponibles.length}`"></span>
+                    <span class="pill pill-azul" x-text="`${t('pcOccupied')}: ${pcsOcupados.length}`"></span>
+                    <span class="pill pill-ambar" x-text="`${t('pcMaintenance')}: ${pcsMantenimiento.length}`"></span>
+                </div>
+            </div>
+
+            <div class="grid-estaciones-pc">
                 <template x-for="pc in estadoPCs" :key="pc.id">
-                    <div :style="`background: ${pc.estado === 'Disponible' ? 'rgba(46, 204, 113, 0.2)' : (pc.estado === 'Ocupado' ? 'rgba(231, 76, 60, 0.2)' : 'rgba(241, 196, 15, 0.2)')}; padding: 15px; border-radius: 8px; font-weight: bold; text-align: center; display: flex; flex-direction: column; min-height: 230px;`">
-                        <span style="font-size: 16px;" x-text="`${pc.estado === 'Disponible' ? '🟢' : (pc.estado === 'Ocupado' ? '🔴' : '🟡')} ${pc.id}: ${pc.estado}`"></span>
-                        
+                    <div class="pc-estacion-card"
+                         :class="pc.estado === 'Disponible' ? 'estado-disponible' : (pc.estado === 'Ocupado' ? 'estado-ocupado' : 'estado-mantenimiento')">
+
+                        <div class="pc-header-row">
+                            <span class="pc-id-badge" x-text="pc.id"></span>
+                            <span class="pc-cat-chip" x-text="pc.categoria || 'Estándar'"></span>
+                        </div>
+
+                        <!-- Visual interactiva según estado -->
+                        <div class="pc-visual-stage">
+                            <!-- DISPONIBLE: Monitor moderno con pantalla apagada -->
+                            <template x-if="pc.estado === 'Disponible'">
+                                <div class="monitor-moderno">
+                                    <div class="monitor-marco">
+                                        <div class="monitor-pantalla apagada">
+                                            <div class="led-standby"></div>
+                                            <div class="texto-standby">STANDBY</div>
+                                        </div>
+                                    </div>
+                                    <div class="monitor-cuello"></div>
+                                    <div class="monitor-base"></div>
+                                </div>
+                            </template>
+
+                            <!-- OCUPADO: Monitor moderno con pantalla prendida animada -->
+                            <template x-if="pc.estado === 'Ocupado'">
+                                <div class="monitor-moderno">
+                                    <div class="monitor-marco" style="border-color: #38bdf8;">
+                                        <div class="monitor-pantalla encendida">
+                                            <div class="cyber-bars">
+                                                <span></span><span></span><span></span><span></span><span></span>
+                                            </div>
+                                            <div class="texto-encendido">ACTIVO</div>
+                                        </div>
+                                    </div>
+                                    <div class="monitor-cuello"></div>
+                                    <div class="monitor-base"></div>
+                                </div>
+                            </template>
+
+                            <!-- MANTENIMIENTO: Computador antiguo CRT en revisión -->
+                            <template x-if="pc.estado === 'Mantenimiento'">
+                                <div class="pc-crt-retro">
+                                    <div class="crt-carcasa">
+                                        <div class="crt-pantalla">
+                                            <div class="crt-scanlines"></div>
+                                            <div class="crt-engranaje">⚙️</div>
+                                            <div class="crt-texto">REVISIÓN CRT</div>
+                                        </div>
+                                    </div>
+                                    <div class="crt-base-caja">
+                                        <div class="crt-diskette"></div>
+                                        <div class="crt-led-ambar"></div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <div style="text-align: center; margin-bottom: 10px;">
+                            <span class="pill"
+                                  :class="pc.estado === 'Disponible' ? 'pill-verde' : (pc.estado === 'Ocupado' ? 'pill-azul' : 'pill-ambar')"
+                                  x-text="pc.estado === 'Disponible' ? t('pcScreenOff') : (pc.estado === 'Ocupado' ? t('pcScreenOn') : t('pcRetroMaint'))"></span>
+                        </div>
+
                         <template x-if="pc.estado === 'Ocupado'">
-                            <div style="background: rgba(255,255,255,0.85); color: #333; font-size: 14px; text-align: left; padding: 10px; border-radius: 8px; margin-top: 10px; width: 100%; box-sizing: border-box; flex-grow: 1;">
-                                <p style="margin: 3px 0;">👤 <b>Cliente:</b> <span x-text="pc.cliente"></span></p>
-                                <p style="margin: 3px 0;">🐈 <b>Acompañante:</b> <span x-text="pc.gato"></span></p>
-                                <p style="margin: 3px 0;">🕒 <b>Inicio:</b> <span x-text="pc.horaInicioStr"></span></p>
+                            <div class="pc-sesion-info">
+                                <p>👤 <strong>Cliente:</strong> <span x-text="pc.cliente"></span></p>
+                                <p>🐈 <strong>Gato:</strong> <span x-text="pc.gato || 'Sin acompañante'"></span></p>
+                                <p>🕒 <strong>Inicio:</strong> <span x-text="pc.horaInicioStr || '—'"></span></p>
                             </div>
                         </template>
-                        
-                        <template x-if="pc.estado === 'Ocupado'">
-                            <button type="button" class="btn-secundario" style="margin-top: 10px; padding: 8px 12px; width: 100%;" @click="terminarSesion(pc.id, pc.gato)">Terminar Sesión</button>
-                        </template>
+
+                        <!-- Acciones interactivas por estado -->
+                        <div style="display: flex; gap: 8px; margin-top: auto;">
+                            <template x-if="pc.estado === 'Disponible'">
+                                <button type="button" class="btn-exito" style="margin: 0; font-size: 12px;" @click="asignarDesdeMonitor(pc.id)" x-text="t('assignHereBtn')"></button>
+                            </template>
+                            <template x-if="pc.estado === 'Disponible'">
+                                <button type="button" class="btn-advertencia" style="margin: 0; font-size: 12px; width: auto;" @click="alternarMantenimientoPC(pc.id, 'Mantenimiento')">🛠</button>
+                            </template>
+
+                            <template x-if="pc.estado === 'Ocupado'">
+                                <button type="button" class="btn-secundario" style="margin: 0; font-size: 12px;" @click="modificarDesdeMonitor(pc.id)">Modificar</button>
+                            </template>
+                            <template x-if="pc.estado === 'Ocupado'">
+                                <button type="button" class="btn-peligro" style="margin: 0; font-size: 12px;" @click="terminarSesion(pc.id)" x-text="t('endSessionBtn')"></button>
+                            </template>
+
+                            <template x-if="pc.estado === 'Mantenimiento'">
+                                <button type="button" class="btn-exito" style="margin: 0; font-size: 12px;" @click="alternarMantenimientoPC(pc.id, 'Disponible')" x-text="t('enablePcBtn')"></button>
+                            </template>
+                        </div>
                     </div>
                 </template>
             </div>
@@ -90,221 +217,345 @@
     </section>
 
     <!-- ========================================================== -->
-    <!-- SECCIÓN 4: MÓDULO 2 - AGREGAR CLIENTE PRESENCIAL           -->
-    <!-- Asigna un PC disponible y un gato libre a un nuevo cliente.-->
+    <!-- MÓDULO 2: INICIAR SESIÓN DE CLIENTE EN PC                  -->
     <!-- ========================================================== -->
-    <section class="contenido-panel seccion-funcional" x-show="vista === 'sec-agregar-cliente'" style="display: none;">
-        <div class="tarjeta-trabajo">
-            <h2>Registrar Nuevo Cliente</h2>
-            <form @submit.prevent="guardarClienteTemporal">
-                <label>Nombre del Cliente:</label>
-                <input type="text" x-model="nuevoCli.nombre" required placeholder="Nombre completo">
-                
-                <label>PC a utilizar:</label>
-                <select x-model="nuevoCli.pc" required>
-                    <option value="">Seleccione PC...</option>
-                    <template x-for="pc in pcsDisponibles" :key="pc.id"><option :value="pc.id" x-text="pc.id"></option></template>
-                </select>
+    <section class="contenido-panel" x-show="vista === 'sec-agregar-cliente'" style="display: none;">
+        <div class="tarjeta-trabajo" style="max-width: 720px; margin: 0 auto;">
+            <h2>🧑‍💻 Registrar Sesión de Cliente</h2>
+            <form @submit.prevent="guardarClienteSesion">
+                <div class="grilla-dos-cols">
+                    <div>
+                        <label>Nombre del Cliente:</label>
+                        <input type="text" x-model="nuevoCli.nombre" required placeholder="Nombre completo">
+                    </div>
+                    <div>
+                        <label>PC a utilizar:</label>
+                        <select x-model="nuevoCli.pc" required>
+                            <option value="">Seleccione PC disponible...</option>
+                            <template x-for="pc in pcsDisponibles" :key="pc.id">
+                                <option :value="pc.id" x-text="`${pc.id} (${pc.categoria || 'Estándar'})`"></option>
+                            </template>
+                        </select>
+                    </div>
+                </div>
 
-                <label>Horas solicitadas:</label>
-                <input type="number" x-model.number="nuevoCli.horas" required min="1">
-                
-                <label>Acompañante (Gato):</label>
-                <select x-model="nuevoCli.gato">
-                    <option value="">Sin acompañante</option>
-                    <template x-for="gato in gatosDisponibles" :key="gato.id"><option :value="gato.nombre" x-text="`${gato.nombre} (${gato.tipo})`"></option></template>
-                </select>
+                <div class="grilla-dos-cols">
+                    <div>
+                        <label>Horas solicitadas:</label>
+                        <input type="number" x-model.number="nuevoCli.horas" required min="1" max="24">
+                    </div>
+                    <div>
+                        <label>Acompañante (Gato):</label>
+                        <select x-model="nuevoCli.gato">
+                            <option value="">Sin acompañante</option>
+                            <template x-for="gato in gatosDisponibles" :key="gato.id">
+                                <option :value="gato.nombre" x-text="`${gato.nombre} (${gato.tipo})`"></option>
+                            </template>
+                        </select>
+                    </div>
+                </div>
 
-                <label>Monto a Pagar ($):</label>
-                <input type="number" :value="montoCalculadoCli" readonly style="background-color: #f4f6f8;">
+                <div class="grilla-dos-cols">
+                    <div>
+                        <label x-text="`Bebidas ($${(precios.bebida || 1200).toLocaleString()}):`"></label>
+                        <input type="number" x-model.number="nuevoCli.bebidas" min="0" max="20">
+                    </div>
+                    <div>
+                        <label x-text="`Snacks ($${(precios.snack || 800).toLocaleString()}):`"></label>
+                        <input type="number" x-model.number="nuevoCli.snacks" min="0" max="20">
+                    </div>
+                </div>
 
-                <div class="espacio-botones"><button type="submit">Iniciar Sesión Temporal</button></div>
+                <div class="resumen-precio-box">
+                    <div class="resumen-linea total" style="border-top: none; margin-top: 0; padding-top: 0;">
+                        <span>Monto Total a Cobrar</span>
+                        <span x-text="'$' + montoCalculadoCli.toLocaleString()"></span>
+                    </div>
+                </div>
+
+                <div class="espacio-botones">
+                    <button type="submit" class="btn-exito">Iniciar Sesión y Guardar en MongoDB</button>
+                </div>
             </form>
         </div>
     </section>
 
     <!-- ========================================================== -->
-    <!-- SECCIÓN 5: MÓDULO 3 - ESTADO Y HORARIO DE ACOMPAÑANTES     -->
-    <!-- Permite marcar asistencia y editar horarios (10:00 a 02:00)-->
+    <!-- MÓDULO 3: ESTADO Y HORARIO DE ACOMPAÑANTES                 -->
     <!-- ========================================================== -->
-    <section class="contenido-panel seccion-funcional" x-show="vista === 'sec-estado-acompanantes'" style="display: none;">
+    <section class="contenido-panel" x-show="vista === 'sec-estado-acompanantes'" style="display: none;">
         <div class="tarjeta-trabajo">
-            <h2>Gestión de Gatos Acompañantes</h2>
-            <table class="tabla-datos" style="table-layout: fixed; width: 100%;">
-                <thead>
-                    <tr>
-                        <th style="width: 10%;">ID</th>
-                        <th style="width: 20%;">Nombre</th>
-                        <th style="width: 20%;">Tipo</th>
-                        <th style="width: 10%;">Llegada</th>
-                        <th style="width: 15%;">Horario</th>
-                        <th style="width: 10%;">Estado</th>
-                        <th style="width: 15%;">Asignación</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <template x-for="gato in estadoGatos" :key="gato.id">
+            <h2>🐈 Gestión de Gatos Acompañantes</h2>
+            <div class="tabla-wrapper">
+                <table class="tabla-datos">
+                    <thead>
                         <tr>
-                            <td x-text="gato.id"></td>
-                            <td><strong x-text="gato.nombre"></strong></td>
-                            <td x-text="gato.tipo"></td>
-                            <td><button type="button" @click="alternarLlegada(gato.id)" :style="`background-color: ${gato.llego === 'Sí' ? '#2ecc71' : '#e74c3c'}; color: white; border: none; padding: 5px 0; width: 45px; border-radius: 5px; cursor: pointer;`" x-text="gato.llego"></button></td>
-                            <td>
-                                <span x-text="gato.horario" style="cursor: pointer; text-decoration: underline;" @click="abrirModalHorario(gato)" title="Click para editar horario"></span>
-                            </td>
-                            <td :style="`color: ${gato.estado === 'Disponible' ? 'green' : (gato.estado === 'Ocupado' ? 'red' : 'gray')}; font-weight: bold;`" x-text="gato.estado"></td>
-                            <td x-text="gato.asignacion"></td>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Tipo</th>
+                            <th>Asistencia</th>
+                            <th>Horario</th>
+                            <th>Estado</th>
+                            <th>Asignación</th>
                         </tr>
-                    </template>
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        <template x-for="gato in estadoGatos" :key="gato.id">
+                            <tr>
+                                <td style="font-family: var(--fuente-mono);" x-text="gato.id"></td>
+                                <td><strong x-text="gato.nombre"></strong></td>
+                                <td x-text="gato.tipo"></td>
+                                <td>
+                                    <button type="button" @click="alternarLlegada(gato)"
+                                        :class="gato.llego === 'Sí' ? 'btn-exito' : 'btn-peligro'"
+                                        style="width: auto; margin: 0; padding: 6px 14px; font-size: 12px;"
+                                        x-text="gato.llego"></button>
+                                </td>
+                                <td>
+                                    <button type="button" class="btn-secundario" style="width: auto; margin: 0; padding: 6px 10px; font-size: 12px;"
+                                        @click="abrirModalHorario(gato)" x-text="gato.horario"></button>
+                                </td>
+                                <td>
+                                    <span class="pill" :class="gato.estado === 'Disponible' ? 'pill-verde' : (gato.estado === 'Ocupado' ? 'pill-rojo' : 'pill-ambar')" x-text="gato.estado"></span>
+                                </td>
+                                <td x-text="gato.asignacion"></td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </section>
 
     <!-- ========================================================== -->
-    <!-- SECCIÓN 6: MÓDULO 4 - HISTORIAL DEL TURNO Y CIERRES JSON   -->
+    <!-- MÓDULO 4: HISTORIAL DEL TURNO Y CIERRES DE CAJA            -->
     <!-- ========================================================== -->
-    <section class="contenido-panel seccion-funcional" x-show="vista === 'sec-historial'" style="display: none;">
+    <section class="contenido-panel" x-show="vista === 'sec-historial'" style="display: none;">
         <div class="tarjeta-trabajo">
-            <h2>Clientes Registrados en el Turno Actual</h2>
+            <h2>📊 Sesiones del Turno Actual (MongoDB)</h2>
             <div x-show="registroClientes.length === 0" class="estado-alerta estado-vacio">Aún no se han registrado sesiones en este turno.</div>
-            <table class="tabla-datos" x-show="registroClientes.length > 0">
-                <thead><tr><th>Cliente</th><th>PC</th><th>Acompañante</th><th>Horas</th><th>Monto</th><th>Estado</th></tr></thead>
-                <tbody>
-                    <template x-for="cliente in registroClientes" :key="cliente.id">
-                        <tr>
-                            <td x-text="cliente.nombre"></td><td x-text="cliente.pc"></td><td x-text="cliente.gato"></td>
-                            <td x-text="cliente.horas + ' hr(s)'"></td><td x-text="'$' + cliente.monto.toLocaleString()"></td>
-                            <td>
-                                <span x-show="cliente.activo" style="color: green; font-weight: bold;">Activo</span>
-                                <span x-show="!cliente.activo" style="color: gray; font-weight: bold;">Finalizado</span>
-                            </td>
-                        </tr>
-                    </template>
-                </tbody>
-            </table>
+            <div class="tabla-wrapper" x-show="registroClientes.length > 0">
+                <table class="tabla-datos">
+                    <thead><tr><th>Cliente</th><th>PC</th><th>Acompañante</th><th>Horas</th><th>Monto</th><th>Estado</th></tr></thead>
+                    <tbody>
+                        <template x-for="cli in registroClientes" :key="cli.id">
+                            <tr>
+                                <td x-text="cli.nombre"></td>
+                                <td style="font-family: var(--fuente-mono);" x-text="cli.pc"></td>
+                                <td x-text="cli.gato"></td>
+                                <td x-text="cli.horas + ' hr(s)'"></td>
+                                <td><strong x-text="'$' + (cli.monto || 0).toLocaleString()"></strong></td>
+                                <td>
+                                    <span class="pill" :class="cli.activo ? 'pill-verde' : 'pill-morado'" x-text="cli.activo ? 'Activo' : 'Finalizado'"></span>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
         </div>
-        
-        <div class="tarjeta-trabajo" style="margin-top: 30px;">
-            <h2>Historial de Cierres de Caja (Json_cierre_caja.json)</h2>
-            <table class="tabla-datos">
-                <thead><tr><th>ID</th><th>Fecha de Cierre</th><th>Encargado</th><th>Clientes Atendidos</th><th>Ingreso Total</th></tr></thead>
-                <tbody>
-                    <template x-for="cierre in historialCierres" :key="cierre.id">
-                        <tr>
-                            <td x-text="cierre.id"></td>
-                            <td x-text="cierre.fecha"></td>
-                            <td x-text="cierre.correo"></td>
-                            <td x-text="cierre.clientes"></td>
-                            <td x-text="'$' + cierre.total.toLocaleString()"></td>
-                        </tr>
-                    </template>
-                </tbody>
-            </table>
+
+        <div class="tarjeta-trabajo">
+            <h2>💼 Historial de Cierres de Caja</h2>
+            <div class="tabla-wrapper">
+                <table class="tabla-datos">
+                    <thead><tr><th>ID</th><th>Fecha de Cierre</th><th>Encargado</th><th>Clientes</th><th>Ingreso Total</th></tr></thead>
+                    <tbody>
+                        <template x-for="cierre in historialCierres" :key="cierre.id">
+                            <tr>
+                                <td style="font-family: var(--fuente-mono);" x-text="cierre.id"></td>
+                                <td x-text="cierre.fecha"></td>
+                                <td x-text="cierre.correo"></td>
+                                <td x-text="cierre.clientes"></td>
+                                <td><strong x-text="'$' + (cierre.total || 0).toLocaleString()"></strong></td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </section>
 
     <!-- ========================================================== -->
-    <!-- SECCIÓN 7: MÓDULO 5 - MODIFICAR SESIÓN EN CURSO            -->
+    <!-- MÓDULO 5: MODIFICAR SESIÓN ACTIVA                          -->
     <!-- ========================================================== -->
-    <section class="contenido-panel seccion-funcional" x-show="vista === 'sec-agregar-servicio'" style="display: none;">
-        <div class="tarjeta-trabajo">
-            <h2>Modificar Sesión Activa</h2>
+    <section class="contenido-panel" x-show="vista === 'sec-agregar-servicio'" style="display: none;">
+        <div class="tarjeta-trabajo" style="max-width: 680px; margin: 0 auto;">
+            <h2>⚡ Modificar Sesión Activa</h2>
             <form @submit.prevent="guardarExtra">
                 <label>Seleccionar PC Ocupado:</label>
                 <select x-model="modSesion.pc" required>
                     <option value="">Seleccione PC ocupado...</option>
-                    <template x-for="pc in pcsOcupados" :key="pc.id"><option :value="pc.id" x-text="`${pc.id} (Cliente: ${pc.cliente})`"></option></template>
+                    <template x-for="pc in pcsOcupados" :key="pc.id">
+                        <option :value="pc.id" x-text="`${pc.id} (Cliente: ${pc.cliente} · Gato: ${pc.gato})`"></option>
+                    </template>
                 </select>
 
                 <label>Cambiar Acompañante Principal:</label>
                 <select x-model="modSesion.gatoCambio">
                     <option value="">Mantener actual / Sin cambios</option>
                     <option value="QUITAR">Quitar acompañante actual</option>
-                    <template x-for="gato in gatosDisponibles" :key="gato.id"><option :value="gato.nombre" x-text="`${gato.nombre} (${gato.tipo})`"></option></template>
+                    <template x-for="gato in gatosDisponibles" :key="gato.id">
+                        <option :value="gato.nombre" x-text="`${gato.nombre} (${gato.tipo})`"></option>
+                    </template>
                 </select>
 
-                <div class="espacio-botones"><button type="submit">Aplicar Cambio</button></div>
+                <div class="grilla-tres-cols">
+                    <div>
+                        <label>Horas extra:</label>
+                        <input type="number" x-model.number="modSesion.horasExtra" min="0" max="12">
+                    </div>
+                    <div>
+                        <label>Bebidas extra:</label>
+                        <input type="number" x-model.number="modSesion.bebidasExtra" min="0" max="20">
+                    </div>
+                    <div>
+                        <label>Snacks extra:</label>
+                        <input type="number" x-model.number="modSesion.snacksExtra" min="0" max="20">
+                    </div>
+                </div>
+
+                <div class="espacio-botones"><button type="submit" class="btn-exito">Aplicar Cambios</button></div>
             </form>
         </div>
     </section>
 
     <!-- ========================================================== -->
-    <!-- SECCIÓN 8: MÓDULO 6 - CONSULTAR Y AGENDAR RESERVAS         -->
+    <!-- MÓDULO 6: CONSULTAR Y AGENDAR RESERVAS                     -->
     <!-- ========================================================== -->
-    <section class="contenido-panel seccion-funcional" x-show="vista === 'sec-consultar-registro'" style="display: none;">
+    <section class="contenido-panel" x-show="vista === 'sec-consultar-registro'" style="display: none;">
         <div class="tarjeta-trabajo">
-            <h2>Agendar Reserva Manual</h2>
+            <h2>📝 Agendar Reserva Manual</h2>
             <form @submit.prevent="guardarReserva">
-                <label>Nombre:</label><input type="text" x-model="reservaManual.nombre" required>
-                <label>Fecha y Hora:</label><input type="datetime-local" x-model="reservaManual.fecha" required>
-                <label>Horas:</label><input type="number" x-model.number="reservaManual.horas" required min="1">
-                <div class="espacio-botones"><button type="submit">Agendar en Memoria</button></div>
+                <div class="grilla-tres-cols">
+                    <div><label>Nombre:</label><input type="text" x-model="reservaManual.nombre" required></div>
+                    <div><label>Fecha y Hora:</label><input type="datetime-local" x-model="reservaManual.fecha" required></div>
+                    <div><label>Horas:</label><input type="number" x-model.number="reservaManual.horas" required min="1" max="24"></div>
+                </div>
+                <div class="espacio-botones"><button type="submit" class="btn-exito">Guardar Reserva en MongoDB</button></div>
             </form>
         </div>
+
         <div class="tarjeta-trabajo">
-            <h2>Reservas Pendientes (Json_reservas.json)</h2>
-            <table class="tabla-datos">
-                <thead><tr><th>Cliente</th><th>Fecha</th><th>Horas</th><th>Monto</th><th>Acción</th></tr></thead>
-                <tbody>
-                    <template x-for="res in reservasPendientes" :key="res.id">
-                        <tr>
-                            <td x-text="res.nombre"></td><td x-text="res.fecha"></td><td x-text="res.horas"></td><td x-text="'$' + res.monto"></td>
-                            <td><button type="button" @click="cancelarReserva(res.id)" style="background-color: #e74c3c;">Cancelar</button></td>
-                        </tr>
-                    </template>
-                </tbody>
-            </table>
+            <h2>📋 Reservas Pendientes</h2>
+            <div x-show="reservasPendientes.length === 0" class="estado-alerta estado-vacio">No hay reservas pendientes.</div>
+            <div class="tabla-wrapper" x-show="reservasPendientes.length > 0">
+                <table class="tabla-datos">
+                    <thead><tr><th>Cliente</th><th>Fecha</th><th>Horas</th><th>Detalles</th><th>Monto</th><th>Acciones</th></tr></thead>
+                    <tbody>
+                        <template x-for="res in reservasPendientes" :key="res.id">
+                            <tr>
+                                <td><strong x-text="res.nombre"></strong></td>
+                                <td x-text="(res.fecha || '').replace('T', ' ')"></td>
+                                <td x-text="res.horas + ' hr(s)'"></td>
+                                <td>
+                                    <span x-text="res.extras || '—'"></span>
+                                    <span x-show="res.esCumpleanos" class="pill pill-verde" style="margin-left: 6px;">🎂 -20%</span>
+                                </td>
+                                <td><strong x-text="'$' + (res.monto || 0).toLocaleString()"></strong></td>
+                                <td>
+                                    <div class="acciones-tabla">
+                                        <button type="button" class="btn-exito" @click="atenderReservaEnPC(res)">Atender en PC</button>
+                                        <button type="button" class="btn-peligro" @click="cancelarReserva(res.id)">Cancelar</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </section>
 
     <!-- ========================================================== -->
-    <!-- SECCIÓN 9: MÓDULO 7 - RESUMEN Y CIERRE DE CAJA             -->
+    <!-- MÓDULO 7: RESUMEN Y CIERRE DE CAJA                         -->
     <!-- ========================================================== -->
-    <section class="contenido-panel seccion-funcional" x-show="vista === 'sec-cierre-caja'" style="display: none;">
-        <div class="tarjeta-trabajo" style="text-align: center;">
-            <h2>Resumen del Día</h2>
-            <p><strong>Total Clientes:</strong> <span x-text="totalClientes"></span></p>
-            <p><strong>Recaudación:</strong> $<span x-text="ingresosTotales.toLocaleString()"></span></p>
-            <button type="button" class="btn-cierre-caja-final" @click="finalizarCierreCaja()"></button>
+    <section class="contenido-panel" x-show="vista === 'sec-cierre-caja'" style="display: none;">
+        <div class="tarjeta-trabajo" style="text-align: center; max-width: 620px; margin: 0 auto;">
+            <h2>💰 Resumen del Turno</h2>
+            <div class="grilla-dos-cols" style="margin-bottom: 18px;">
+                <div class="gato-card"><span>Clientes en el Turno</span><strong style="font-size: 26px; color: #38bdf8;" x-text="totalClientes"></strong></div>
+                <div class="gato-card"><span>Recaudación Total</span><strong style="font-size: 26px; color: #34d399;" x-text="'$' + ingresosTotales.toLocaleString()"></strong></div>
+            </div>
+            <button type="button" class="btn-cierre-caja-final" @click="finalizarCierreCaja()" title="Ejecutar Cierre de Caja"></button>
         </div>
     </section>
 
     <!-- ========================================================== -->
-    <!-- SECCIÓN 10: MODALES DE HORARIO DE GATOS Y PERFIL           -->
+    <!-- MODAL DE HORARIO DE GATOS                                  -->
     <!-- ========================================================== -->
     <div class="modal-superpuesto" x-show="modalHorario.abierto" style="display: none;">
         <div class="modal-contenido" @click.outside="modalHorario.abierto = false">
-            <h3 style="margin-top: 0;">Modificar Horario</h3>
-            <p style="font-size: 12px; color: gray;">Horario operativo: 10:00 a 02:00 hrs.</p>
-            <label style="text-align: left; margin-top: 15px;">Hora de Entrada:</label>
-            <input type="time" x-model="modalHorario.entrada" style="width: 100% !important; padding: 8px; margin-top: 5px;">
-            <label style="text-align: left; margin-top: 15px;">Hora de Salida:</label>
-            <input type="time" x-model="modalHorario.salida" style="width: 100% !important; padding: 8px; margin-top: 5px;">
-            <div style="display: flex; gap: 10px; margin-top: 25px;">
-                <button type="button" @click="guardarHorario()" style="background-color: #2ecc71; margin: 0;">Confirmar</button>
-                <button type="button" @click="modalHorario.abierto = false" class="btn-secundario" style="margin: 0;">Cancelar</button>
+            <h3>🕒 Modificar Horario</h3>
+            <p style="font-size: 12px; color: #94a3b8; margin-top: 0;">Horario operativo del cibercafé: 10:00 a 02:00 hrs.</p>
+            <label>Hora de Entrada:</label>
+            <input type="time" x-model="modalHorario.entrada">
+            <label>Hora de Salida:</label>
+            <input type="time" x-model="modalHorario.salida">
+            <div style="display: flex; gap: 10px; margin-top: 22px;">
+                <button type="button" class="btn-exito" @click="guardarHorario()">Confirmar</button>
+                <button type="button" class="btn-secundario" @click="modalHorario.abierto = false">Cancelar</button>
             </div>
         </div>
     </div>
 
+    <!-- ========================================================== -->
+    <!-- MODAL DE CONFIGURACIONES Y PERFIL                          -->
+    <!-- ========================================================== -->
     <div class="modal-perfil" x-show="modalPerfil" style="display: none;">
         <div class="modal-perfil-contenido" @click.outside="modalPerfil = false">
-            <h3>Información de la Cuenta</h3>
-            <div class="info-row"><div class="info-label">Rol:</div><div class="info-value" style="font-weight: bold; color: #4b3f72; text-transform: uppercase;" x-text="datosPerfil.rol"></div></div>
-            <div class="info-row">
-                <div class="info-label">Nombre:</div><input type="text" class="info-value" x-model="datosPerfil.nombre" readonly>
-            </div>
-            <div class="info-row">
-                <div class="info-label">Correo:</div><input type="text" class="info-value" x-model="datosPerfil.correo" readonly>
-            </div>
-            <div class="info-row">
-                <div class="info-label">ID Único:</div><input type="text" class="info-value" x-model="datosPerfil.id" readonly>
-            </div>
-            <div style="text-align: right; margin-top: 25px;"><button type="button" class="btn-secundario" style="width: auto !important; padding: 10px 20px;" @click="modalPerfil = false">Cerrar</button></div>
+            <h3>
+                <span>⚙️ <span x-text="t('profileTitle')"></span></span>
+                <span class="pill pill-morado" x-text="datosPerfil.id"></span>
+            </h3>
+            <form @submit.prevent="guardarConfiguraciones">
+                <label x-text="t('languageLabel')"></label>
+                <div class="lang-pill-group" style="width: 100%; justify-content: center; margin-bottom: 6px;">
+                    <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'es' }" @click="cambiarIdiomaVivo('es')">🇪🇸 Español</button>
+                    <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'en' }" @click="cambiarIdiomaVivo('en')">🇺🇸 English</button>
+                </div>
+
+                <div class="grilla-dos-cols">
+                    <div>
+                        <label x-text="t('nicknameLabel')"></label>
+                        <input type="text" x-model="configForm.nickname">
+                    </div>
+                    <div>
+                        <label x-text="t('ownerNameLabel')"></label>
+                        <input type="text" x-model="configForm.nombre" required>
+                    </div>
+                </div>
+
+                <label x-text="t('linkedEmailLabel')"></label>
+                <div class="info-row-inline">
+                    <input type="email" :value="datosPerfil.correo" readonly>
+                    <button type="button" class="btn-copiar btn-secundario" @click="copiarTexto(datosPerfil.correo)" x-text="t('copyBtn')"></button>
+                </div>
+
+                <div style="margin-top: 14px;">
+                    <button type="button" class="btn-secundario" style="font-size: 12px; padding: 8px;" @click="mostrarCambioClave = !mostrarCambioClave">
+                        🔒 <span x-text="t('changePasswordToggle')"></span>
+                    </button>
+                </div>
+
+                <div x-show="mostrarCambioClave" style="margin-top: 8px;">
+                    <label x-text="t('currentPasswordLabel')"></label>
+                    <input type="password" x-model="configForm.passwordActual" placeholder="••••••••">
+                    <label x-text="t('newPasswordLabel')"></label>
+                    <input type="password" x-model="configForm.passwordNueva" minlength="4" placeholder="••••••••">
+                </div>
+
+                <div x-show="errorPerfil" class="estado-alerta estado-error" x-text="errorPerfil"></div>
+
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button type="submit" class="btn-exito" :disabled="guardandoPerfil" x-text="t('saveSettingsBtn')"></button>
+                    <button type="button" class="btn-secundario" @click="modalPerfil = false" x-text="t('closeBtn')"></button>
+                </div>
+            </form>
         </div>
     </div>
 
+    <script src="app_common.js"></script>
     <script src="script_encargado.js"></script>
 </body>
 </html>

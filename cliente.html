@@ -10,111 +10,333 @@
 <body class="bg-cliente layout-panel pagina-fondo" x-data="clienteApp()" x-cloak>
 
     <!-- ========================================================== -->
-    <!-- SECCIÓN 1: CABECERA SUPERIOR Y MENÚ DE PERFIL DEL CLIENTE  -->
+    <!-- CABECERA FUTURISTA DEL CLIENTE (SIN BOTÓN DE AYUDA)        -->
     <!-- ========================================================== -->
     <header class="cabecera-dashboard">
         <div class="cabecera-izquierda">
-            <button x-show="vista !== 'menu'" @click="volverAlMenu()" class="btn-atras" title="Volver al menú principal">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icono-casa" style="width: 24px; height: 24px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            <button x-show="vista !== 'menu'" @click="volverAlMenu()" class="btn-atras" title="Volver al menú">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
             </button>
-            <h1 class="cabecera-titulo">Cliente<span class="ruta-pequena" x-text="tituloRuta"></span></h1>
+            <div class="cabecera-logo-mini" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3.1-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z"/>
+                </svg>
+            </div>
+            <h1 class="cabecera-titulo">
+                <span x-text="t('brand')"></span> · <span x-text="t('clientRole')"></span>
+                <span class="ruta-pequena" x-text="tituloRuta"></span>
+            </h1>
         </div>
-        <div class="cabecera-derecha perfil-contenedor" @click.outside="menuPerfil = false">
-            <button type="button" class="btn-perfil" @click="menuPerfil = !menuPerfil" x-text="inicialPerfil" title="Perfil de Usuario"></button>
-            <div class="menu-desplegable" x-show="menuPerfil" style="display: none;" x-transition>
-                <button type="button" @click="irConfiguraciones()">Configuraciones</button>
-                <button type="button" @click="cerrarSesion()">Cerrar sesión</button>
+
+        <div class="cabecera-derecha">
+            <span class="badge-rol-nav">
+                <span x-text="t('welcomeBack')"></span>
+                <strong x-text="datosPerfil.nickname || datosPerfil.nombre"></strong>
+            </span>
+
+            <div class="perfil-contenedor" @click.outside="menuPerfil = false">
+                <button type="button" class="btn-perfil-chip" @click="menuPerfil = !menuPerfil" title="Perfil y Configuraciones">
+                    <span class="avatar-circulo" x-text="inicialPerfil"></span>
+                    <span class="perfil-nombre-nav" x-text="datosPerfil.nickname || datosPerfil.nombre"></span>
+                    <span style="font-size: 11px;">▾</span>
+                </button>
+                <div class="menu-desplegable" x-show="menuPerfil" style="display: none;" x-transition>
+                    <div class="menu-desplegable-header">
+                        <strong x-text="datosPerfil.nombre"></strong>
+                        <span x-text="datosPerfil.correo"></span>
+                    </div>
+                    <button type="button" @click="irConfiguraciones()">⚙️ <span x-text="t('settings')"></span></button>
+                    <button type="button" @click="cerrarSesion()">🚪 <span x-text="t('logout')"></span></button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="contenido-panel" style="padding-bottom: 0;" x-show="cargando || errorCarga">
+        <div x-show="cargando" class="estado-alerta estado-cargando" x-text="lang === 'en' ? 'Syncing with CyberCaté server...' : 'Sincronizando datos con CyberCaté...'"></div>
+        <div x-show="errorCarga" class="estado-alerta estado-error" x-text="errorCarga"></div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- SECCIÓN 1: MENÚ PRINCIPAL + FOLLETO CUMPLEAÑOS 20% OFF     -->
+    <!-- ========================================================== -->
+    <main class="contenido-panel" x-show="vista === 'menu'">
+        <!-- Folleto Promocional de Cumpleaños -->
+        <div class="folleto-cumpleanos" :class="{ 'es-hoy': esHoyCumpleanos }">
+            <div class="folleto-info">
+                <span class="folleto-badge">
+                    <span x-text="esHoyCumpleanos ? '🎉 HOY ES TU DÍA' : t('flyerBadge')"></span>
+                </span>
+                <h2 x-text="t('flyerTitle')"></h2>
+                <p x-show="!datosPerfil.fechaNacimiento" x-text="t('flyerDescMissing')"></p>
+                <p x-show="datosPerfil.fechaNacimiento && esHoyCumpleanos" x-text="t('flyerDescToday')"></p>
+                <p x-show="datosPerfil.fechaNacimiento && !esHoyCumpleanos">
+                    <span x-text="t('flyerDescSaved')"></span>
+                    <strong style="color: #fde68a;" x-text="' (' + formatearMesDia(datosPerfil.fechaNacimiento) + ')'"></strong>
+                </p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap;">
+                <div class="folleto-porcentaje">-20%</div>
+                <div class="folleto-cta">
+                    <button type="button" class="btn-advertencia" x-show="!datosPerfil.fechaNacimiento" @click="irConfiguraciones()" x-text="t('flyerBtnConfig')"></button>
+                    <button type="button" class="btn-exito" x-show="datosPerfil.fechaNacimiento" @click="abrirSeccion('sec-agendar-hora', t('menuBook'))" x-text="t('flyerBtnBook')"></button>
+                </div>
             </div>
         </div>
 
-        <!-- Botón de Ayuda Absoluto (Debajo de perfil) -->
-    <div class="contenedor-ayuda-absoluto">
-        <button type="button" @click="mostrarAyuda = !mostrarAyuda" class="btn-ayuda-alpine">
-            <span x-text="mostrarAyuda ? '✖ Ocultar instrucciones' : 'Instrucciones'"></span>
-        </button>
-        <div x-show="mostrarAyuda" class="caja-ayuda-alpine" style="display: none;" x-transition>
-            <strong>Guía de uso:</strong> Todos los registros se cargan dinámicamente desde archivos JSON mediante <code>fetch()</code>. <em>Importante: Los cambios o registros nuevos que agregues se guardan en la memoria de la sesión y se perderán al recargar la página.</em>
-        </div>
-    </div>
-
-    </header>
-
-    <!-- ========================================================== -->
-    <!-- SECCIÓN 2: MENÚ PRINCIPAL DEL CLIENTE (AGENDAR HORA)       -->
-    <!-- ========================================================== -->
-    <main class="contenido-panel" x-show="vista === 'menu'">
-        <div class="grilla-botones" style="grid-template-columns: 1fr; max-width: 350px; margin: 40px auto;">
-            <div class="item-grilla" style="text-align: center;">
-                <button class="btn-consultar-registro" @click="abrirSeccion('sec-agendar-hora', 'Agendar Hora')"></button>
-                <p>Agendar Hora</p>
+        <div class="grilla-botones">
+            <div class="item-grilla" @click="abrirSeccion('sec-agendar-hora', t('menuBook'))">
+                <button type="button" class="btn-consultar-registro" aria-label="Agendar Hora"></button>
+                <p x-text="t('menuBook')"></p>
+                <small x-text="t('menuBookDesc')"></small>
+            </div>
+            <div class="item-grilla" @click="abrirSeccion('sec-mis-reservas', t('menuMyBookings'))">
+                <button type="button" class="btn-historial" aria-label="Mis Reservas"></button>
+                <p x-text="t('menuMyBookings')"></p>
+                <small x-text="t('menuMyBookingsDesc')"></small>
+            </div>
+            <div class="item-grilla" @click="abrirSeccion('sec-catalogo', t('menuCatalog'))">
+                <button type="button" class="btn-acompanantes" aria-label="Gatos y Tarifas"></button>
+                <p x-text="t('menuCatalog')"></p>
+                <small x-text="t('menuCatalogDesc')"></small>
             </div>
         </div>
     </main>
 
     <!-- ========================================================== -->
-    <!-- SECCIÓN 3: FORMULARIO PARA RESERVAR ESPACIO Y ACOMPAÑANTE  -->
+    <!-- SECCIÓN 2: RESERVA COMPLETA DE ESPACIO Y ACOMPAÑANTE       -->
     <!-- ========================================================== -->
-    <section class="contenido-panel seccion-funcional" x-show="vista === 'sec-agendar-hora'" style="display: none;">
-        <div class="tarjeta-trabajo" style="max-width: 650px; margin: 0 auto;">
-            <h2>Reserva tu espacio</h2>
+    <section class="contenido-panel" x-show="vista === 'sec-agendar-hora'" style="display: none;">
+        <div class="tarjeta-trabajo" style="max-width: 760px; margin: 0 auto;">
+            <h2>🐾 <span x-text="t('bookingTitle')"></span></h2>
             <form @submit.prevent="confirmarReserva">
-                <label>Tu Nombre Completo:</label>
-                <input type="text" x-model="reserva.nombre" required placeholder="Ej. María López">
+                <div class="grilla-dos-cols">
+                    <div>
+                        <label x-text="t('ownerNameLabel')"></label>
+                        <input type="text" x-model="reserva.nombre" required placeholder="María López">
+                    </div>
+                    <div>
+                        <label x-text="t('bookingDate')"></label>
+                        <input type="datetime-local" id="fecha-reserva" x-model="reserva.fecha" required>
+                    </div>
+                </div>
 
-                <label>Fecha y Hora de la Reserva:</label>
-                <input type="datetime-local" id="fecha-reserva" x-model="reserva.fecha" required>
-                
-                <label>Cantidad de horas de uso:</label>
-                <input type="number" id="horas-reserva" x-model.number="reserva.horas" required min="1">
-                
-                <label>Acompañante Principal:</label>
+                <div class="grilla-dos-cols">
+                    <div>
+                        <label x-text="t('bookingHours')"></label>
+                        <input type="number" id="horas-reserva" x-model.number="reserva.horas" required min="1" max="24">
+                    </div>
+                    <div>
+                        <label x-text="t('bookingPcPref')"></label>
+                        <select x-model="reserva.pcPreferido">
+                            <option value="">Cualquier PC disponible</option>
+                            <template x-for="pc in pcsDisponibles" :key="pc.id">
+                                <option :value="pc.id" x-text="`${pc.id} · ${pc.categoria || 'Estándar'}`"></option>
+                            </template>
+                        </select>
+                    </div>
+                </div>
+
+                <label x-text="t('bookingCat')"></label>
                 <select id="gato-reserva-cli" x-model="reserva.gato">
-                    <option value="">Sin acompañante</option>
+                    <option value="" x-text="t('bookingNoCat')"></option>
                     <template x-for="gato in gatosDisponibles" :key="gato.id">
-                        <option :value="gato.nombre" x-text="`${gato.nombre} (${gato.tipo})`"></option>
+                        <option :value="gato.nombre" x-text="`${gato.nombre} (${gato.tipo}) · ${gato.horario}`"></option>
                     </template>
                 </select>
 
-                <label>Precio Total Estimado ($):</label>
-                <input type="number" id="monto-reserva" :value="montoEstimado" required readonly style="background-color: #f4f6f8; color: #333; font-weight: bold;">
+                <div class="grilla-dos-cols">
+                    <div>
+                        <label x-text="`${t('bookingDrinks')} ($${(precios.bebida || 1200).toLocaleString()})`"></label>
+                        <input type="number" x-model.number="reserva.bebidas" min="0" max="20">
+                    </div>
+                    <div>
+                        <label x-text="`${t('bookingSnacks')} ($${(precios.snack || 800).toLocaleString()})`"></label>
+                        <input type="number" x-model.number="reserva.snacks" min="0" max="20">
+                    </div>
+                </div>
 
-<div class="espacio-botones"><button type="submit" style="background-color: #2ecc71; color: rgb(59, 59, 59); font-weight: bold; font-size: 16px;">Confirmar Reserva</button></div>            </form>
+                <label x-text="t('bookingNotes')"></label>
+                <input type="text" x-model="reserva.notas" placeholder="Ej. Prefiero estación cerca de la ventana...">
+
+                <!-- Desglose en vivo con cálculo de descuento de cumpleaños -->
+                <div class="resumen-precio-box">
+                    <div class="resumen-linea">
+                        <span x-text="t('subtotalLabel')"></span>
+                        <span x-text="'$' + subtotalReserva.toLocaleString()"></span>
+                    </div>
+                    <div class="resumen-linea descuento" x-show="aplicaDescuentoCumpleanos">
+                        <span x-text="t('birthdayDiscountLabel')"></span>
+                        <span x-text="'-$' + montoDescuentoCumpleanos.toLocaleString()"></span>
+                    </div>
+                    <div class="resumen-linea total">
+                        <span x-text="t('totalEstimatedLabel')"></span>
+                        <span x-text="'$' + montoEstimado.toLocaleString()"></span>
+                    </div>
+                </div>
+
+                <div x-show="mensajeReserva" class="estado-alerta estado-exito" x-text="mensajeReserva"></div>
+                <div x-show="errorReserva" class="estado-alerta estado-error" x-text="errorReserva"></div>
+
+                <div class="espacio-botones">
+                    <button type="submit" class="btn-exito" :disabled="enviandoReserva" x-text="t('confirmBookingBtn')"></button>
+                </div>
+            </form>
         </div>
     </section>
 
     <!-- ========================================================== -->
-    <!-- SECCIÓN 4: MODAL DE INFORMACIÓN DE PERFIL DEL CLIENTE      -->
+    <!-- SECCIÓN 3: MIS RESERVAS PERSISTIDAS EN MONGODB             -->
+    <!-- ========================================================== -->
+    <section class="contenido-panel" x-show="vista === 'sec-mis-reservas'" style="display: none;">
+        <div class="tarjeta-trabajo">
+            <h2>📅 <span x-text="t('myBookingsTitle')"></span></h2>
+            <div x-show="misReservas.length === 0" class="estado-alerta estado-vacio" x-text="t('noBookings')"></div>
+            <div class="tabla-wrapper" x-show="misReservas.length > 0">
+                <table class="tabla-datos">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th x-text="t('bookingDate')"></th>
+                            <th x-text="t('bookingHours')"></th>
+                            <th x-text="t('bookingCat')"></th>
+                            <th>Detalles</th>
+                            <th>Total</th>
+                            <th>Estado</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template x-for="r in misReservas" :key="r.id">
+                            <tr>
+                                <td style="font-family: var(--fuente-mono);" x-text="r.id"></td>
+                                <td x-text="formatearFechaHora(r.fecha)"></td>
+                                <td x-text="r.horas + ' hr(s)'"></td>
+                                <td x-text="r.gato || '—'"></td>
+                                <td>
+                                    <span x-text="r.extras || '—'"></span>
+                                    <span x-show="r.esCumpleanos" class="pill pill-verde" style="margin-left: 6px;">🎂 -20%</span>
+                                </td>
+                                <td><strong x-text="'$' + (r.monto || 0).toLocaleString()"></strong></td>
+                                <td>
+                                    <span class="pill"
+                                        :class="r.estado === 'Pendiente' ? 'pill-ambar' : (r.estado === 'Completada' ? 'pill-verde' : (r.estado === 'Cancelada' ? 'pill-rojo' : 'pill-azul'))"
+                                        x-text="r.estado"></span>
+                                </td>
+                                <td>
+                                    <button type="button" class="btn-peligro" style="width: auto; margin: 0; padding: 6px 12px; font-size: 12px;"
+                                        x-show="r.estado === 'Pendiente'"
+                                        @click="cancelarMiReserva(r.id)"
+                                        x-text="t('cancelBookingBtn')"></button>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================================== -->
+    <!-- SECCIÓN 4: CATÁLOGO DE GATOS Y TARIFAS                     -->
+    <!-- ========================================================== -->
+    <section class="contenido-panel" x-show="vista === 'sec-catalogo'" style="display: none;">
+        <div class="tarjeta-trabajo">
+            <h2>🐱 <span x-text="t('catalogCatsTitle')"></span></h2>
+            <div class="grid-gatos-catalogo">
+                <template x-for="gato in listaGatos" :key="gato.id">
+                    <div class="gato-card">
+                        <div class="gato-card-top">
+                            <div class="gato-avatar">🐈</div>
+                            <div>
+                                <strong style="font-size: 16px;" x-text="gato.nombre"></strong>
+                                <div style="font-size: 12px; color: #94a3b8;" x-text="gato.tipo"></div>
+                            </div>
+                        </div>
+                        <div style="font-size: 12px; color: #cbd5e1;">🕒 <span x-text="gato.horario"></span></div>
+                        <div>
+                            <span class="pill" :class="gato.estado === 'Disponible' ? 'pill-verde' : (gato.estado === 'Ocupado' ? 'pill-rojo' : 'pill-ambar')" x-text="gato.estado"></span>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <div class="tarjeta-trabajo">
+            <h2>💳 <span x-text="t('catalogPricesTitle')"></span></h2>
+            <div class="grilla-tres-cols">
+                <div class="gato-card"><span>Hora Base PC</span><strong style="font-size: 20px; color: #38bdf8;" x-text="'$' + (precios.horaBase || 2500).toLocaleString()"></strong></div>
+                <div class="gato-card"><span>Acompañante Principal</span><strong style="font-size: 20px; color: #34d399;" x-text="precios.gatoBase ? '$' + precios.gatoBase.toLocaleString() : 'Incluido'"></strong></div>
+                <div class="gato-card"><span>Bebida / Snack</span><strong style="font-size: 20px; color: #fbbf24;" x-text="`$${(precios.bebida || 1200).toLocaleString()} / $${(precios.snack || 800).toLocaleString()}`"></strong></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================================== -->
+    <!-- MODAL DE CONFIGURACIONES Y PERFIL DEL CLIENTE              -->
     <!-- ========================================================== -->
     <div class="modal-perfil" x-show="modalPerfil" style="display: none;">
         <div class="modal-perfil-contenido" @click.outside="modalPerfil = false">
-            <h3>Información de la Cuenta</h3>
-            
-            <div class="info-row">
-                <div class="info-label">Rol:</div>
-                <div class="info-value" style="font-weight: bold; color: #4b3f72; text-transform: uppercase;" x-text="datosPerfil.rol"></div>
-            </div>
+            <h3>
+                <span>⚙️ <span x-text="t('profileTitle')"></span></span>
+                <span class="pill pill-morado" x-text="datosPerfil.id"></span>
+            </h3>
 
-            <div class="info-row">
-                <div class="info-label">Nombre:</div>
-                <input type="text" class="info-value" x-model="datosPerfil.nombre" readonly>
-            </div>
+            <form @submit.prevent="guardarConfiguraciones">
+                <label x-text="t('languageLabel')"></label>
+                <div class="lang-pill-group" style="width: 100%; justify-content: center; margin-bottom: 6px;">
+                    <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'es' }" @click="cambiarIdiomaVivo('es')">🇪🇸 Español</button>
+                    <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'en' }" @click="cambiarIdiomaVivo('en')">🇺🇸 English</button>
+                </div>
 
-            <div class="info-row">
-                <div class="info-label">Correo:</div>
-                <input type="text" class="info-value" x-model="datosPerfil.correo" readonly>
-            </div>
-            
-            <div class="info-row">
-                <div class="info-label">ID Único:</div>
-                <input type="text" class="info-value" x-model="datosPerfil.id" readonly>
-            </div>
+                <div class="grilla-dos-cols">
+                    <div>
+                        <label x-text="t('nicknameLabel')"></label>
+                        <input type="text" x-model="configForm.nickname" placeholder="MiauGamer">
+                    </div>
+                    <div>
+                        <label x-text="t('ownerNameLabel')"></label>
+                        <input type="text" x-model="configForm.nombre" required>
+                    </div>
+                </div>
 
-            <div style="text-align: right; margin-top: 25px;">
-                <button type="button" class="btn-secundario" style="width: auto !important; padding: 10px 20px;" @click="modalPerfil = false">Cerrar Ventana</button>
-            </div>
+                <label x-text="t('linkedEmailLabel')"></label>
+                <div class="info-row-inline">
+                    <input type="email" :value="datosPerfil.correo" readonly>
+                    <button type="button" class="btn-copiar btn-secundario" @click="copiarTexto(datosPerfil.correo)" x-text="t('copyBtn')"></button>
+                </div>
+
+                <label x-text="t('birthdayLabel')"></label>
+                <input type="date" x-model="configForm.fechaNacimiento" :max="hoyISO">
+                <span class="hint-campo" x-text="t('birthdayHint')"></span>
+
+                <div style="margin-top: 14px;">
+                    <button type="button" class="btn-secundario" style="font-size: 12px; padding: 8px;" @click="mostrarCambioClave = !mostrarCambioClave">
+                        🔒 <span x-text="t('changePasswordToggle')"></span>
+                    </button>
+                </div>
+
+                <div x-show="mostrarCambioClave" style="margin-top: 8px;">
+                    <label x-text="t('currentPasswordLabel')"></label>
+                    <input type="password" x-model="configForm.passwordActual" placeholder="••••••••">
+                    <label x-text="t('newPasswordLabel')"></label>
+                    <input type="password" x-model="configForm.passwordNueva" minlength="4" placeholder="••••••••">
+                </div>
+
+                <div x-show="errorPerfil" class="estado-alerta estado-error" x-text="errorPerfil"></div>
+
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button type="submit" class="btn-exito" :disabled="guardandoPerfil" x-text="t('saveSettingsBtn')"></button>
+                    <button type="button" class="btn-secundario" @click="modalPerfil = false" x-text="t('closeBtn')"></button>
+                </div>
+            </form>
         </div>
     </div>
-    
+
+    <script src="app_common.js"></script>
     <script src="script_cliente.js"></script>
 </body>
 </html>

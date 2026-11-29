@@ -1,111 +1,98 @@
 /* ========================================================================== */
-/* COMPONENTE ALPINE: authApp (Control de Autenticación, Registro y Secreto)   */
+/* COMPONENTE ALPINE: authApp (Login JWT, Registro Seguro y CyberSnake v2)    */
 /* ========================================================================== */
 document.addEventListener('alpine:init', () => {
     Alpine.data('authApp', () => ({
-        
-        // ==================================================================
-        // 1. VARIABLES DE ESTADO Y FORMULARIOS
-        // ==================================================================
         vista: 'login',
+        lang: window.CyberAuth.getLang(),
         cargando: false,
-        datosCargados: false,
         mensajeError: '',
-        
-        // Control de la imagen temporal, audio y juego Snake secreto
+        mensajeExito: '',
+        sesionActiva: null,
+
+        verPasswordLogin: false,
         mostrarImagenTemporal: false,
         temporizadorImagen: null,
         mostrarSnake: false,
         registroClicsSecretos: [],
 
-        verPasswordLogin: false, // Controla el botón para ver la contraseña
-        
+        hoyISO: new Date().toISOString().slice(0, 10),
         loginData: { correo: '', password: '' },
-        regData: { nombre: '', correo: '', password: '', confirm: '' },
-        
-        // Listas en memoria donde se almacenan los usuarios leídos
-        listaAdmins: [],
-        listaEncargados: [],
-        listaClientes: [],
+        regData: { nombre: '', nickname: '', correo: '', fechaNacimiento: '', password: '', confirm: '' },
 
-        // ==================================================================
-        // 2. INICIALIZACIÓN
-        // ==================================================================
-        async init() {
-            await this.cargarCuentasJSON();
-        },
+        init() {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('expired') === '1') {
+                this.mensajeError = this.t('sessionExpiredMsg');
+            }
 
-        async cargarCuentasJSON() {
-            if (this.datosCargados) return true;
-
-            try {
-                const [resAdm, resEnc, resCli] = await Promise.all([
-                    fetch('Json_administradores.json').catch(() => null),
-                    fetch('Json_encargados.json').catch(() => null),
-                    fetch('Json_clientes.json').catch(() => null)
-                ]);
-
-                if (resAdm && resAdm.ok) this.listaAdmins = await resAdm.json();
-                if (resEnc && resEnc.ok) this.listaEncargados = await resEnc.json();
-                if (resCli && resCli.ok) this.listaClientes = await resCli.json();
-
-                this.datosCargados = true;
-                return true;
-            } catch (error) {
-                console.warn("Aviso al cargar JSONs de respaldo:", error);
-                return false;
+            const token = window.CyberAuth.getToken();
+            const user = window.CyberAuth.getUser();
+            if (token && user && user.rol) {
+                this.sesionActiva = user;
             }
         },
 
-        // ==================================================================
-        // 3. CAMBIO ENTRE VISTAS (LOGIN / REGISTRO)
-        // ==================================================================
-        mostrarRegistro() { 
-            this.mensajeError = ''; 
-            this.vista = 'registro'; 
+        t(key) {
+            return window.CyberI18n.t(key, this.lang);
         },
-        
-        volverLogin() { 
-            this.mensajeError = ''; 
-            this.vista = 'login'; 
-            this.regData = { nombre: '', correo: '', password: '', confirm: '' }; 
+
+        cambiarIdioma(nuevo) {
+            this.lang = window.CyberAuth.setLang(nuevo);
+        },
+
+        irASesionActiva() {
+            if (this.sesionActiva && this.sesionActiva.rol) {
+                window.location.href = `${this.sesionActiva.rol}.html`;
+            }
+        },
+
+        cerrarSesionExistente() {
+            window.CyberAuth.clearSession();
+            this.sesionActiva = null;
+        },
+
+        mostrarRegistro() {
+            this.mensajeError = '';
+            this.mensajeExito = '';
+            this.vista = 'registro';
+        },
+
+        volverLogin() {
+            this.mensajeError = '';
+            this.vista = 'login';
         },
 
         // ==================================================================
-        // 4. FUNCIÓN SECRETA: AUDIO, IMAGEN BRUSCA Y ACTIVACIÓN DE SNAKE
+        // EASTER EGG: AUDIO, IMAGEN Y ACTIVACIÓN DE CYBERSNAKE v2
         // ==================================================================
         registrarClicSecreto() {
             const audio = document.getElementById('audio-secreto');
-            
-            // Reiniciar y reproducir el sonido desde el principio
             if (audio) {
-                audio.currentTime = 0; 
-                audio.play().catch(e => console.log("El navegador bloqueó el autoplay", e));
+                audio.currentTime = 0;
+                audio.play().catch(() => {});
             }
 
-            // 1. Mostrar la imagen de golpe por 2 segundos (2000 ms)
             this.mostrarImagenTemporal = true;
             if (this.temporizadorImagen) clearTimeout(this.temporizadorImagen);
-            
+
             this.temporizadorImagen = setTimeout(() => {
                 this.mostrarImagenTemporal = false;
                 if (audio) audio.pause();
-            }, 2000);
+            }, 1800);
 
-            // 2. Conteo para el juego Snake (3 clics en menos de 90 segundos)
             const ahora = Date.now();
             this.registroClicsSecretos.push(ahora);
             this.registroClicsSecretos = this.registroClicsSecretos.filter(t => ahora - t <= 90000);
-            
+
             if (this.registroClicsSecretos.length >= 3) {
                 setTimeout(() => {
-                    this.mostrarImagenTemporal = false; 
+                    this.mostrarImagenTemporal = false;
                     if (audio) audio.pause();
-                    this.mostrarSnake = true;           
-                    iniciarJuegoSnake();                
-                }, 500); 
-                
-                this.registroClicsSecretos = []; 
+                    this.mostrarSnake = true;
+                    iniciarJuegoSnake();
+                }, 450);
+                this.registroClicsSecretos = [];
             }
         },
 
@@ -115,215 +102,394 @@ document.addEventListener('alpine:init', () => {
         },
 
         // ==================================================================
-        // 5. INICIO DE SESIÓN CONECTADO A MONGODB ATLAS (CON FALLBACK)
+        // INICIO DE SESIÓN CON API EXPRESS + JWT
         // ==================================================================
         async procesarLogin() {
             this.mensajeError = '';
+            this.mensajeExito = '';
             this.cargando = true;
 
             const correo = this.loginData.correo.trim().toLowerCase();
             const password = this.loginData.password.trim();
 
-            // 1. Intento principal contra la API de MongoDB Atlas
             try {
-                const res = await fetch('/api/login', {
+                const { ok, data } = await window.apiFetch('/api/login', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        usuario: correo,
-                        correo: correo,
-                        clave: password,
-                        password: password
-                    })
+                    skipAuthRedirect: true,
+                    body: JSON.stringify({ correo, password })
                 });
 
-                const data = await res.json();
-
-                if (res.ok) {
-                    const rolDestino = data.rol === 'administrador' ? 'admin' : data.rol;
-                    window.location.href = `${rolDestino}.html?correo=${encodeURIComponent(correo)}&nombre=${encodeURIComponent(data.nombre || correo)}`;
-                    return;
-                } else if (res.status === 401 || res.status === 400) {
-                    this.mensajeError = data.mensaje || "Credenciales incorrectas.";
-                    this.cargando = false;
+                if (ok && data.token && data.usuario) {
+                    window.CyberAuth.setSession(data.token, data.usuario);
+                    const rol = data.usuario.rol;
+                    window.location.href = `${rol}.html`;
                     return;
                 }
+
+                this.mensajeError = data.mensaje || 'Credenciales incorrectas.';
             } catch (err) {
-                console.warn("Servidor no detectado o fuera de línea. Comprobando en datos locales...");
-            }
-
-            // 2. Fallback en memoria/JSON si el servidor no está corriendo
-            await this.cargarCuentasJSON();
-
-            const admin = this.listaAdmins.find(u => (u.correo || u.usuario || '').toLowerCase() === correo && (u.pass === password || u.clave === password));
-            const encargado = this.listaEncargados.find(u => (u.correo || u.usuario || '').toLowerCase() === correo && (u.pass === password || u.clave === password));
-            const cliente = this.listaClientes.find(u => (u.correo || u.usuario || '').toLowerCase() === correo && (u.pass === password || u.clave === password));
-
-            let rol = null;
-            let nombreUsuario = '';
-
-            if (admin) { rol = 'admin'; nombreUsuario = admin.nombre || correo; } 
-            else if (encargado) { rol = 'encargado'; nombreUsuario = encargado.nombre || correo; } 
-            else if (cliente) { rol = 'cliente'; nombreUsuario = cliente.nombre || correo; }
-
-            this.cargando = false;
-
-            if (rol) {
-                window.location.href = `${rol}.html?correo=${encodeURIComponent(correo)}&nombre=${encodeURIComponent(nombreUsuario)}`;
-            } else {
-                this.mensajeError = "Acceso denegado: Credenciales incorrectas.";
+                this.mensajeError = 'No se pudo conectar con el servidor de CyberCaté.';
+            } finally {
+                this.cargando = false;
             }
         },
 
         // ==================================================================
-        // 6. REGISTRO DE USUARIOS CONECTADO A MONGODB ATLAS
+        // REGISTRO DE CLIENTES CON HASH BCRYPT EN MONGODB
         // ==================================================================
         async procesarRegistro() {
+            this.mensajeError = '';
+            this.mensajeExito = '';
+
             if (this.regData.password !== this.regData.confirm) {
-                this.mensajeError = "Las contraseñas no coinciden.";
+                this.mensajeError = this.lang === 'en'
+                    ? 'Passwords do not match.'
+                    : 'Las contraseñas no coinciden.';
                 return;
             }
-            
-            this.cargando = true;
-            this.mensajeError = "";
 
-            const nombre = this.regData.nombre.trim();
+            this.cargando = true;
             const correo = this.regData.correo.trim().toLowerCase();
-            const password = this.regData.password.trim();
 
             try {
-                const respuesta = await fetch('/api/registro', {
+                const { ok, data } = await window.apiFetch('/api/registro', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    skipAuthRedirect: true,
                     body: JSON.stringify({
-                        nombre: nombre,
-                        usuario: correo, 
-                        correo: correo,
-                        clave: password,
-                        password: password  
+                        nombre: this.regData.nombre.trim(),
+                        nickname: this.regData.nickname.trim(),
+                        correo,
+                        fechaNacimiento: this.regData.fechaNacimiento || '',
+                        password: this.regData.password.trim(),
+                        idioma: this.lang
                     })
                 });
 
-                const data = await respuesta.json(); 
-
-                if (respuesta.ok) {
-                    alert(`¡Cuenta creada exitosamente para ${nombre} en MongoDB Atlas! Ya puedes iniciar sesión.`);
-                    this.volverLogin();
-                    return;
-                } else if (respuesta.status === 409) {
-                    this.mensajeError = data.mensaje || "Este usuario ya está registrado en Atlas.";
-                    return;
+                if (ok) {
+                    this.loginData.correo = correo;
+                    this.loginData.password = '';
+                    this.regData = { nombre: '', nickname: '', correo: '', fechaNacimiento: '', password: '', confirm: '' };
+                    this.vista = 'login';
+                    this.mensajeExito = data.mensaje || '¡Cuenta creada exitosamente! Ya puedes iniciar sesión.';
+                    window.CyberToast.show(this.mensajeExito, 'success');
                 } else {
-                    this.mensajeError = data.mensaje || "Error al registrar el usuario.";
-                    return;
+                    this.mensajeError = data.mensaje || 'No se pudo completar el registro.';
                 }
             } catch (error) {
-                console.warn("Servidor fuera de línea, guardando registro en memoria...");
+                this.mensajeError = 'Error de conexión al intentar registrar la cuenta.';
             } finally {
                 this.cargando = false;
             }
-
-            // Fallback en memoria si la API estuviera inaccesible
-            this.listaClientes.push({
-                id: 'CLI-' + Date.now().toString().slice(-4),
-                correo: correo,
-                pass: password,
-                nombre: nombre
-            });
-            alert(`¡Cuenta creada para ${nombre}!\n(Guardado localmente. Asegúrate de iniciar la API para guardar en Atlas).`);
-            this.volverLogin();
         }
     }));
 });
 
 /* ========================================================================== */
-/* MOTOR DEL JUEGO SNAKE (Canvas nativo de alto rendimiento)                  */
+/* MOTOR DE CYBERSNAKE v2 (Grid Neon, Cola de Direcciones, WASD, Touch, Pausa)*/
 /* ========================================================================== */
-let bucleJuegoSnake;
-let serpiente, comida, dx, dy;
+let bucleJuegoSnake = null;
+let serpiente = [];
+let comida = { x: 0, y: 0 };
+let dx = 20;
+let dy = 0;
+let colaDirecciones = [];
 let puntuacionSnake = 0;
-const cuadricula = 20;
+let recordSnake = parseInt(localStorage.getItem('cybercate_snake_best') || '0', 10) || 0;
+let juegoPausado = false;
+let juegoTerminado = false;
+let velocidadMs = 115;
+let pulsoComida = 0;
+const cuadricula = 24; // 480 / 24 = 20x20 celdas exactas
 
 function iniciarJuegoSnake() {
     const canvas = document.getElementById('lienzo-snake');
     if (!canvas) return;
-    
+
     const pantallaPerdiste = document.getElementById('pantalla-perdiste');
+    const pantallaPausa = document.getElementById('pantalla-pausa-snake');
     if (pantallaPerdiste) pantallaPerdiste.style.display = 'none';
-    
+    if (pantallaPausa) pantallaPausa.style.display = 'none';
+
+    juegoPausado = false;
+    juegoTerminado = false;
     puntuacionSnake = 0;
-    const marcador = document.getElementById('marcador-snake');
-    if (marcador) marcador.innerText = 'Manzanas: 0';
-    
-    serpiente = [{ x: 300, y: 300 }, { x: 280, y: 300 }, { x: 260, y: 300 }];
-    dx = cuadricula; 
+    velocidadMs = 115;
+    colaDirecciones = [];
+
+    serpiente = [
+        { x: cuadricula * 10, y: cuadricula * 10 },
+        { x: cuadricula * 9, y: cuadricula * 10 },
+        { x: cuadricula * 8, y: cuadricula * 10 }
+    ];
+    dx = cuadricula;
     dy = 0;
-    
+
+    actualizarMarcadoresSnake();
     generarComidaSnake(canvas);
-    document.addEventListener('keydown', cambiarDireccionSnake);
-    
+
+    document.removeEventListener('keydown', manejarTeclasSnake);
+    document.addEventListener('keydown', manejarTeclasSnake);
+    configurarSwipeSnake(canvas);
+
+    reiniciarLoopSnake(canvas);
+}
+
+function reiniciarLoopSnake(canvas) {
     if (bucleJuegoSnake) clearInterval(bucleJuegoSnake);
-    bucleJuegoSnake = setInterval(() => actualizarJuegoSnake(canvas), 100);
+    bucleJuegoSnake = setInterval(() => actualizarJuegoSnake(canvas), velocidadMs);
 }
 
 function detenerJuegoSnake() {
-    clearInterval(bucleJuegoSnake);
-    document.removeEventListener('keydown', cambiarDireccionSnake);
+    if (bucleJuegoSnake) clearInterval(bucleJuegoSnake);
+    bucleJuegoSnake = null;
+    document.removeEventListener('keydown', manejarTeclasSnake);
+}
+
+function alternarPausaSnake() {
+    if (juegoTerminado) return;
+    juegoPausado = !juegoPausado;
+    const pantallaPausa = document.getElementById('pantalla-pausa-snake');
+    const btnPausa = document.getElementById('btn-pausa-snake');
+    if (pantallaPausa) pantallaPausa.style.display = juegoPausado ? 'flex' : 'none';
+    if (btnPausa) btnPausa.innerText = juegoPausado ? '▶ Seguir' : '⏸ Pausa';
+}
+
+function moverSnakeManual(nx, ny) {
+    if (juegoPausado || juegoTerminado) return;
+    const ultimaDir = colaDirecciones.length > 0
+        ? colaDirecciones[colaDirecciones.length - 1]
+        : { dx, dy };
+
+    const targetDx = nx * cuadricula;
+    const targetDy = ny * cuadricula;
+
+    // Evitar giro de 180 grados o repetir misma dirección
+    if ((targetDx !== 0 && ultimaDir.dx === -targetDx) || (targetDy !== 0 && ultimaDir.dy === -targetDy)) return;
+    if (targetDx === ultimaDir.dx && targetDy === ultimaDir.dy) return;
+
+    if (colaDirecciones.length < 3) {
+        colaDirecciones.push({ dx: targetDx, dy: targetDy });
+    }
+}
+
+function manejarTeclasSnake(evento) {
+    const key = evento.key.toLowerCase();
+
+    if (key === ' ' || key === 'p') {
+        evento.preventDefault();
+        if (juegoTerminado) {
+            iniciarJuegoSnake();
+        } else {
+            alternarPausaSnake();
+        }
+        return;
+    }
+
+    if (key === 'enter' && juegoTerminado) {
+        evento.preventDefault();
+        iniciarJuegoSnake();
+        return;
+    }
+
+    if (key === 'arrowleft' || key === 'a') {
+        evento.preventDefault();
+        moverSnakeManual(-1, 0);
+    } else if (key === 'arrowup' || key === 'w') {
+        evento.preventDefault();
+        moverSnakeManual(0, -1);
+    } else if (key === 'arrowright' || key === 'd') {
+        evento.preventDefault();
+        moverSnakeManual(1, 0);
+    } else if (key === 'arrowdown' || key === 's') {
+        evento.preventDefault();
+        moverSnakeManual(0, 1);
+    }
+}
+
+function configurarSwipeSnake(canvas) {
+    if (canvas.dataset.swipeReady) return;
+    canvas.dataset.swipeReady = '1';
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    canvas.addEventListener('touchstart', (e) => {
+        const t = e.touches[0];
+        touchStartX = t.clientX;
+        touchStartY = t.clientY;
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', (e) => {
+        const t = e.changedTouches[0];
+        const diffX = t.clientX - touchStartX;
+        const diffY = t.clientY - touchStartY;
+        if (Math.abs(diffX) < 18 && Math.abs(diffY) < 18) return;
+        if (Math.abs(diffX) > Math.abs(diffY)) {
+            moverSnakeManual(diffX > 0 ? 1 : -1, 0);
+        } else {
+            moverSnakeManual(0, diffY > 0 ? 1 : -1);
+        }
+    }, { passive: true });
+}
+
+function actualizarMarcadoresSnake() {
+    const marcador = document.getElementById('marcador-snake');
+    const recordEl = document.getElementById('record-snake');
+    const nivelEl = document.getElementById('nivel-snake');
+    const nivel = Math.floor(puntuacionSnake / 5) + 1;
+
+    if (marcador) marcador.innerText = puntuacionSnake;
+    if (recordEl) recordEl.innerText = recordSnake;
+    if (nivelEl) nivelEl.innerText = nivel;
 }
 
 function actualizarJuegoSnake(canvas) {
-    const ctx = canvas.getContext('2d');
+    if (juegoPausado || juegoTerminado) return;
+
+    if (colaDirecciones.length > 0) {
+        const nextDir = colaDirecciones.shift();
+        dx = nextDir.dx;
+        dy = nextDir.dy;
+    }
+
     const cabeza = { x: serpiente[0].x + dx, y: serpiente[0].y + dy };
+
+    // Verificar colisión antes de mover
+    if (
+        cabeza.x < 0 ||
+        cabeza.x >= canvas.width ||
+        cabeza.y < 0 ||
+        cabeza.y >= canvas.height ||
+        serpiente.some(seg => seg.x === cabeza.x && seg.y === cabeza.y)
+    ) {
+        juegoTerminado = true;
+        clearInterval(bucleJuegoSnake);
+        const pantallaPerdiste = document.getElementById('pantalla-perdiste');
+        const resumen = document.getElementById('resumen-final-snake');
+        if (resumen) {
+            resumen.innerText = `Puntos: ${puntuacionSnake} · Récord: ${recordSnake}`;
+        }
+        if (pantallaPerdiste) pantallaPerdiste.style.display = 'flex';
+        return;
+    }
+
     serpiente.unshift(cabeza);
 
     if (cabeza.x === comida.x && cabeza.y === comida.y) {
         puntuacionSnake++;
-        const marcador = document.getElementById('marcador-snake');
-        if (marcador) marcador.innerText = 'Manzanas: ' + puntuacionSnake;
+        if (puntuacionSnake > recordSnake) {
+            recordSnake = puntuacionSnake;
+            localStorage.setItem('cybercate_snake_best', String(recordSnake));
+        }
+
+        // Acelerar sutilmente cada 5 puntos hasta un límite cómodo
+        const nuevaVelocidad = Math.max(65, 115 - Math.floor(puntuacionSnake / 5) * 8);
+        if (nuevaVelocidad !== velocidadMs) {
+            velocidadMs = nuevaVelocidad;
+            reiniciarLoopSnake(canvas);
+        }
+
+        actualizarMarcadoresSnake();
         generarComidaSnake(canvas);
     } else {
         serpiente.pop();
     }
 
-    if (cabeza.x < 0 || cabeza.x >= canvas.width || cabeza.y < 0 || cabeza.y >= canvas.height || colisionSerpiente(cabeza)) {
-        detenerJuegoSnake();
-        const pantallaPerdiste = document.getElementById('pantalla-perdiste');
-        if (pantallaPerdiste) pantallaPerdiste.style.display = 'flex';
-        return;
-    }
+    dibujarEscenaSnake(canvas);
+}
 
-    ctx.fillStyle = '#111';
+function dibujarEscenaSnake(canvas) {
+    const ctx = canvas.getContext('2d');
+    pulsoComida += 0.25;
+
+    // Fondo cyber oscuro
+    ctx.fillStyle = '#070b14';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.fillStyle = 'red';
-    ctx.fillRect(comida.x, comida.y, cuadricula, cuadricula);
+    // Cuadrícula sutil futurista
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= canvas.width; x += cuadricula) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
+    }
+    for (let y = 0; y <= canvas.height; y += cuadricula) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+    }
 
-    ctx.fillStyle = 'lime';
-    serpiente.forEach(parte => {
-        ctx.fillRect(parte.x, parte.y, cuadricula - 1, cuadricula - 1);
+    // Comida neón pulsante
+    const cx = comida.x + cuadricula / 2;
+    const cy = comida.y + cuadricula / 2;
+    const radio = (cuadricula / 2 - 3) + Math.sin(pulsoComida) * 1.5;
+
+    ctx.save();
+    ctx.shadowColor = '#f59e0b';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(cx, cy, radio, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fef3c7';
+    ctx.beginPath();
+    ctx.arc(cx - 2, cy - 2, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Serpiente con degradado neón y cabeza con ojos
+    serpiente.forEach((parte, idx) => {
+        const esCabeza = idx === 0;
+        const t = idx / Math.max(1, serpiente.length - 1);
+        ctx.save();
+        ctx.fillStyle = esCabeza ? '#34d399' : (t < 0.5 ? '#10b981' : '#38bdf8');
+        if (esCabeza) {
+            ctx.shadowColor = '#34d399';
+            ctx.shadowBlur = 12;
+        }
+        const pad = esCabeza ? 1.5 : 2.5;
+        const r = esCabeza ? 6 : 5;
+        dibujarRectRedondeado(ctx, parte.x + pad, parte.y + pad, cuadricula - pad * 2, cuadricula - pad * 2, r);
+        ctx.fill();
+        ctx.restore();
+
+        if (esCabeza) {
+            ctx.fillStyle = '#070b14';
+            const ojo1 = { x: parte.x + (dx < 0 ? 6 : 15), y: parte.y + (dy > 0 ? 15 : 7) };
+            const ojo2 = { x: parte.x + (dx > 0 ? 15 : (dx < 0 ? 6 : 7)), y: parte.y + (dy < 0 ? 7 : 15) };
+            ctx.beginPath();
+            ctx.arc(ojo1.x, ojo1.y, 2.2, 0, Math.PI * 2);
+            ctx.arc(ojo2.x, ojo2.y, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+        }
     });
 }
 
-function cambiarDireccionSnake(evento) {
-    const TECLA_IZQ = 37, TECLA_ARR = 38, TECLA_DER = 39, TECLA_ABA = 40;
-    if (evento.keyCode === TECLA_IZQ && dx === 0) { dx = -cuadricula; dy = 0; }
-    if (evento.keyCode === TECLA_ARR && dy === 0) { dx = 0; dy = -cuadricula; }
-    if (evento.keyCode === TECLA_DER && dx === 0) { dx = cuadricula; dy = 0; }
-    if (evento.keyCode === TECLA_ABA && dy === 0) { dx = 0; dy = cuadricula; }
-    
-    if([37, 38, 39, 40].includes(evento.keyCode)) evento.preventDefault();
+function dibujarRectRedondeado(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
 }
 
 function generarComidaSnake(canvas) {
-    comida = {
-        x: Math.floor(Math.random() * (canvas.width / cuadricula)) * cuadricula,
-        y: Math.floor(Math.random() * (canvas.height / cuadricula)) * cuadricula
-    };
-}
-
-function colisionSerpiente(cabeza) {
-    for (let i = 1; i < serpiente.length; i++) {
-        if (cabeza.x === serpiente[i].x && cabeza.y === serpiente[i].y) return true;
-    }
-    return false;
+    const cols = canvas.width / cuadricula;
+    const rows = canvas.height / cuadricula;
+    let nueva;
+    do {
+        nueva = {
+            x: Math.floor(Math.random() * cols) * cuadricula,
+            y: Math.floor(Math.random() * rows) * cuadricula
+        };
+    } while (serpiente.some(seg => seg.x === nueva.x && seg.y === nueva.y));
+    comida = nueva;
 }

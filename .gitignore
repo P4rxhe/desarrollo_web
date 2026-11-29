@@ -1,0 +1,13 @@
+# Dependencias de Node
+node_modules/
+
+# Variables de entorno y secretos (NUNCA subir al repositorio)
+.env
+.env.local
+.env.production
+
+# Logs y archivos temporales
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

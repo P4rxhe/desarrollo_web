@@ -1,103 +1,285 @@
 /* ========================================================================== */
-/* COMPONENTE ALPINE: clienteApp (Lógica de Reservas del Cliente)             */
+/* COMPONENTE ALPINE: clienteApp (Reservas, Cumpleaños 20% OFF, Perfil JWT)   */
 /* ========================================================================== */
 document.addEventListener('alpine:init', () => {
     Alpine.data('clienteApp', () => ({
-        
-        // ==================================================================
-        // 1. VARIABLES DE INTERFAZ Y DATOS DEL PERFIL DEL CLIENTE
-        // ==================================================================
         vista: 'menu',
-        mostrarAyuda: false,
         tituloRuta: '',
+        lang: window.CyberAuth.getLang(),
         menuPerfil: false,
         modalPerfil: false,
-        inicialPerfil: 'C',
-        datosPerfil: { id: '', nombre: '', correo: '', rol: 'Cliente Registrado' },
+        mostrarCambioClave: false,
         cargando: true,
-        
-        // ==================================================================
-        // 2. ARREGLOS DE CATÁLOGO Y MODELO DE RESERVA
-        // ==================================================================
+        errorCarga: '',
+
+        inicialPerfil: 'C',
+        datosPerfil: { id: '', nombre: '', nickname: '', correo: '', rol: 'cliente', fechaNacimiento: '', idioma: 'es' },
+        configForm: { nombre: '', nickname: '', idioma: 'es', fechaNacimiento: '', passwordActual: '', passwordNueva: '' },
+        guardandoPerfil: false,
+        errorPerfil: '',
+
         listaGatos: [],
-        reservasEnMemoria: [],
-        precios: { horaBase: 2500, gatoBase: 0 },
-        reserva: { nombre: '', fecha: '', horas: 1, gato: '' },
+        listaPCs: [],
+        misReservas: [],
+        precios: { horaBase: 2500, horaExtra: 1000, gatoBase: 0, gatoExtra: 1500, bebida: 1200, snack: 800, imprimir: 150 },
 
-        // ==================================================================
-        // 3. INICIALIZACIÓN Y CARGA DE JSON (GATOS, PRECIOS Y CLIENTES)
-        // ==================================================================
+        hoyISO: new Date().toISOString().slice(0, 10),
+        reserva: { nombre: '', fecha: '', horas: 1, gato: '', pcPreferido: '', bebidas: 0, snacks: 0, notas: '' },
+        enviandoReserva: false,
+        mensajeReserva: '',
+        errorReserva: '',
+
         async init() {
-            const params = new URLSearchParams(window.location.search);
-            const nombreURL = params.get('nombre') || params.get('correo') || 'Cliente';
-            const correoURL = params.get('correo') || 'cliente@mail.com';
-            
-            this.inicialPerfil = nombreURL.trim().charAt(0).toUpperCase();
-            this.datosPerfil.correo = correoURL;
-            this.datosPerfil.nombre = nombreURL;
-            this.datosPerfil.id = 'CLI-' + Math.floor(Math.random() * 10000);
+            const usuarioLocal = window.CyberAuth.requireAuth('cliente');
+            if (!usuarioLocal) return;
 
+            this.aplicarPerfilLocal(usuarioLocal);
+            await this.cargarDatosDesdeAPI();
+        },
+
+        t(key) {
+            return window.CyberI18n.t(key, this.lang);
+        },
+
+        aplicarPerfilLocal(u) {
+            this.datosPerfil = { ...this.datosPerfil, ...u };
+            const baseNombre = (u.nickname || u.nombre || u.correo || 'C').trim();
+            this.inicialPerfil = baseNombre.charAt(0).toUpperCase();
+            this.reserva.nombre = u.nombre || '';
+            if (u.idioma) {
+                this.lang = window.CyberAuth.setLang(u.idioma);
+            }
+        },
+
+        async cargarDatosDesdeAPI() {
+            this.cargando = true;
+            this.errorCarga = '';
             try {
-                const [resGatos, resPrecios, resCli] = await Promise.all([
-                    fetch('Json_acompañantes.json'),
-                    fetch('Json_productos_precios.json'),
-                    fetch('Json_clientes.json')
+                const [resPerfil, resGatos, resPrecios, resPCs, resReservas] = await Promise.all([
+                    window.apiFetch('/api/perfil'),
+                    window.apiFetch('/api/gatos'),
+                    window.apiFetch('/api/precios'),
+                    window.apiFetch('/api/pcs'),
+                    window.apiFetch('/api/reservas')
                 ]);
 
-                if (resGatos.ok) this.listaGatos = await resGatos.json();
-                if (resPrecios.ok) {
-                    const dataPrecios = await resPrecios.json();
-                    this.precios = dataPrecios.tarifas || dataPrecios;
+                if (resPerfil.ok && resPerfil.data) {
+                    window.CyberAuth.updateUser(resPerfil.data);
+                    this.aplicarPerfilLocal(resPerfil.data);
                 }
-                if (resCli.ok) {
-                    const clientes = await resCli.json();
-                    const cli = clientes.find(c => c.correo.toLowerCase() === correoURL.toLowerCase());
-                    if (cli && cli.nombre) {
-                        this.inicialPerfil = cli.nombre.trim().charAt(0).toUpperCase();
-                        this.datosPerfil.nombre = cli.nombre;
-                        this.datosPerfil.id = cli.id || this.datosPerfil.id;
-                    }
+                if (resGatos.ok && Array.isArray(resGatos.data)) this.listaGatos = resGatos.data;
+                if (resPrecios.ok && resPrecios.data) {
+                    this.precios = resPrecios.data.tarifas || resPrecios.data;
                 }
-            } catch (e) {
-                console.error("Error al cargar JSON en Cliente:", e);
+                if (resPCs.ok && Array.isArray(resPCs.data)) this.listaPCs = resPCs.data;
+                if (resReservas.ok && Array.isArray(resReservas.data)) this.misReservas = resReservas.data;
+            } catch (err) {
+                this.errorCarga = 'No se pudo cargar la información desde el servidor.';
             } finally {
                 this.cargando = false;
             }
         },
 
-        // ==================================================================
-        // 4. PROPIEDADES COMPUTADAS (FILTRO GATOS Y CÁLCULO DE TARIFA)
-        // ==================================================================
-        get gatosDisponibles() { 
-            return this.listaGatos.filter(g => g.estado === 'Disponible'); 
+        // Propiedades computadas de cumpleaños y tarifa
+        extraerMesDia(str) {
+            if (!str || typeof str !== 'string') return '';
+            const m = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            return m ? `${m[2]}-${m[3]}` : '';
+        },
+
+        formatearMesDia(str) {
+            const md = this.extraerMesDia(str);
+            if (!md) return '';
+            const [m, d] = md.split('-');
+            return `${d}/${m}`;
+        },
+
+        formatearFechaHora(str) {
+            if (!str) return '—';
+            return str.replace('T', ' ');
+        },
+
+        get esHoyCumpleanos() {
+            const mdNac = this.extraerMesDia(this.datosPerfil.fechaNacimiento);
+            const mdHoy = this.extraerMesDia(this.hoyISO);
+            return Boolean(mdNac && mdHoy && mdNac === mdHoy);
+        },
+
+        get aplicaDescuentoCumpleanos() {
+            const mdNac = this.extraerMesDia(this.datosPerfil.fechaNacimiento);
+            if (!mdNac) return false;
+            const fechaRef = this.reserva.fecha || this.hoyISO;
+            return mdNac === this.extraerMesDia(fechaRef);
+        },
+
+        get gatosDisponibles() {
+            return this.listaGatos.filter(g => g.estado === 'Disponible');
+        },
+
+        get pcsDisponibles() {
+            return this.listaPCs.filter(p => p.estado === 'Disponible');
+        },
+
+        get subtotalReserva() {
+            const horas = Math.max(1, parseInt(this.reserva.horas, 10) || 1);
+            const bebidas = Math.max(0, parseInt(this.reserva.bebidas, 10) || 0);
+            const snacks = Math.max(0, parseInt(this.reserva.snacks, 10) || 0);
+            return (
+                horas * (Number(this.precios.horaBase) || 2500) +
+                (this.reserva.gato ? (Number(this.precios.gatoBase) || 0) : 0) +
+                bebidas * (Number(this.precios.bebida) || 1200) +
+                snacks * (Number(this.precios.snack) || 800)
+            );
+        },
+
+        get montoDescuentoCumpleanos() {
+            return this.aplicaDescuentoCumpleanos ? Math.round(this.subtotalReserva * 0.2) : 0;
         },
 
         get montoEstimado() {
-            let total = (parseInt(this.reserva.horas) || 0) * (this.precios.horaBase || 2500);
-            if (this.reserva.gato !== '') total += (this.precios.gatoBase || 0);
-            return total > 0 ? total : '';
+            return Math.max(0, this.subtotalReserva - this.montoDescuentoCumpleanos);
         },
 
-        // ==================================================================
-        // 5. NAVEGACIÓN Y CONFIRMACIÓN DE RESERVA EN MEMORIA
-        // ==================================================================
-        abrirSeccion(id, nombre) { this.vista = id; this.tituloRuta = ` : ${nombre}`; },
-        volverAlMenu() { this.vista = 'menu'; this.tituloRuta = ''; this.reserva = { nombre: '', fecha: '', horas: 1, gato: '' }; },
-        cerrarSesion() { window.location.href = 'index.html'; },
-        irConfiguraciones() { this.menuPerfil = false; this.modalPerfil = true; },
+        // Navegación
+        abrirSeccion(id, nombre) {
+            this.vista = id;
+            this.tituloRuta = ` : ${nombre}`;
+            this.mensajeReserva = '';
+            this.errorReserva = '';
+        },
 
-        confirmarReserva() {
-            this.reservasEnMemoria.push({
-                id: Date.now(), 
-                nombre: this.reserva.nombre, 
-                fecha: this.reserva.fecha,
-                horas: this.reserva.horas, 
-                monto: this.montoEstimado, 
-                gato: this.reserva.gato
-            });
-            
-            alert("✅ Reserva agendada en memoria (Nota: Se perderá al recargar la página).");
-            this.volverAlMenu();
+        volverAlMenu() {
+            this.vista = 'menu';
+            this.tituloRuta = '';
+        },
+
+        cerrarSesion() {
+            window.CyberAuth.logout();
+        },
+
+        irConfiguraciones() {
+            this.menuPerfil = false;
+            this.errorPerfil = '';
+            this.mostrarCambioClave = false;
+            this.configForm = {
+                nombre: this.datosPerfil.nombre || '',
+                nickname: this.datosPerfil.nickname || '',
+                idioma: this.lang,
+                fechaNacimiento: this.datosPerfil.fechaNacimiento || '',
+                passwordActual: '',
+                passwordNueva: ''
+            };
+            this.modalPerfil = true;
+        },
+
+        cambiarIdiomaVivo(nuevo) {
+            this.configForm.idioma = nuevo;
+            this.lang = window.CyberAuth.setLang(nuevo);
+        },
+
+        async copiarTexto(txt) {
+            try {
+                await navigator.clipboard.writeText(txt);
+                window.CyberToast.show(this.t('copiedMsg'), 'info');
+            } catch {}
+        },
+
+        async guardarConfiguraciones() {
+            this.guardandoPerfil = true;
+            this.errorPerfil = '';
+            try {
+                const payload = {
+                    nombre: this.configForm.nombre.trim(),
+                    nickname: this.configForm.nickname.trim(),
+                    idioma: this.configForm.idioma,
+                    fechaNacimiento: this.configForm.fechaNacimiento
+                };
+                if (this.configForm.passwordNueva) {
+                    payload.passwordActual = this.configForm.passwordActual;
+                    payload.passwordNueva = this.configForm.passwordNueva;
+                }
+
+                const { ok, data } = await window.apiFetch('/api/perfil', {
+                    method: 'PUT',
+                    body: JSON.stringify(payload)
+                });
+
+                if (ok && data.usuario) {
+                    window.CyberAuth.updateUser(data.usuario);
+                    this.aplicarPerfilLocal(data.usuario);
+                    this.modalPerfil = false;
+                    window.CyberToast.show(data.mensaje || 'Configuraciones guardadas.', 'success');
+                } else {
+                    this.errorPerfil = data.mensaje || 'No se pudo actualizar el perfil.';
+                }
+            } catch (err) {
+                this.errorPerfil = 'Error de red al guardar configuraciones.';
+            } finally {
+                this.guardandoPerfil = false;
+            }
+        },
+
+        async confirmarReserva() {
+            this.enviandoReserva = true;
+            this.mensajeReserva = '';
+            this.errorReserva = '';
+
+            try {
+                const { ok, data } = await window.apiFetch('/api/reservas', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        nombre: this.reserva.nombre.trim(),
+                        fecha: this.reserva.fecha,
+                        horas: this.reserva.horas,
+                        gato: this.reserva.gato,
+                        pcPreferido: this.reserva.pcPreferido,
+                        bebidas: this.reserva.bebidas,
+                        snacks: this.reserva.snacks,
+                        notas: this.reserva.notas
+                    })
+                });
+
+                if (ok && data.reserva) {
+                    this.misReservas.unshift(data.reserva);
+                    this.mensajeReserva = data.mensaje;
+                    window.CyberToast.show(data.mensaje, 'success');
+                    this.reserva = {
+                        nombre: this.datosPerfil.nombre,
+                        fecha: '',
+                        horas: 1,
+                        gato: '',
+                        pcPreferido: '',
+                        bebidas: 0,
+                        snacks: 0,
+                        notas: ''
+                    };
+                } else {
+                    this.errorReserva = data.mensaje || 'No se pudo agendar la reserva.';
+                }
+            } catch (err) {
+                this.errorReserva = 'Error de conexión al confirmar la reserva.';
+            } finally {
+                this.enviandoReserva = false;
+            }
+        },
+
+        async cancelarMiReserva(id) {
+            if (!confirm(this.lang === 'en' ? 'Cancel this booking?' : '¿Seguro que deseas cancelar esta reserva?')) return;
+            try {
+                const { ok, data } = await window.apiFetch(`/api/reservas/${encodeURIComponent(id)}`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ estado: 'Cancelada' })
+                });
+                if (ok) {
+                    const idx = this.misReservas.findIndex(r => r.id === id);
+                    if (idx !== -1) this.misReservas[idx].estado = 'Cancelada';
+                    window.CyberToast.show(data.mensaje || 'Reserva cancelada.', 'info');
+                } else {
+                    window.CyberToast.show(data.mensaje || 'Error al cancelar.', 'error');
+                }
+            } catch {
+                window.CyberToast.show('Error al cancelar reserva.', 'error');
+            }
         }
     }));
 });

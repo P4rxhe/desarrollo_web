@@ -3,142 +3,212 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CyberCaté - Iniciar Sesión</title>
-    <!-- Enlace a la hoja de estilos global -->
+    <title>CyberCaté - Portal de Acceso</title>
     <link rel="stylesheet" href="style.css">
-    <!-- Carga de Alpine.js para manejar la reactividad del login -->
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
-<!-- Inicializa el componente authApp() y aplica el fondo de login -->
 <body x-data="authApp()" x-cloak class="pagina-login">
 
     <div class="contenedor-principal">
+        <!-- Selector rápido de idioma en el portal -->
+        <div class="portal-topbar">
+            <div class="lang-pill-group">
+                <button type="button" class="lang-pill-btn" :class="{ activo: lang === 'es' }" @click="cambiarIdioma('es')">ES</button>
+                <button type="button" class="lang-pill-btn" :class="{ activo: lang === 'en' }" @click="cambiarIdioma('en')">EN</button>
+            </div>
+        </div>
+
         <div class="caja-interfaz">
-            
+            <!-- Marca CyberCaté -->
+            <div class="marca-portal">
+                <div class="logo-cybercat" aria-hidden="true">
+                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3.1-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z"/>
+                        <path d="M8 14v.5"/>
+                        <path d="M16 14v.5"/>
+                        <path d="M11.25 16.25h1.5L12 17l-.75-.75Z"/>
+                    </svg>
+                </div>
+                <h1 class="titulo-bienvenida" x-text="t('brand')">CyberCaté</h1>
+                <p class="subtitulo-marca" x-text="t('brandSub')"></p>
+            </div>
+
+            <!-- Sesión activa opcional (si ya tiene JWT válido) -->
+            <div x-show="sesionActiva" class="estado-alerta estado-cargando" style="display: none; text-align: left; margin-bottom: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <span>
+                        <strong x-text="sesionActiva?.nombre"></strong> (<span x-text="sesionActiva?.rol"></span>)
+                    </span>
+                    <div style="display: flex; gap: 6px;">
+                        <button type="button" class="btn-exito" style="width: auto; margin: 0; padding: 6px 12px; font-size: 12px;" @click="irASesionActiva()">
+                            <span x-text="lang === 'en' ? 'Go to Dashboard' : 'Ir al Panel'"></span>
+                        </button>
+                        <button type="button" class="btn-secundario" style="width: auto; margin: 0; padding: 6px 10px; font-size: 12px;" @click="cerrarSesionExistente()">
+                            <span x-text="t('logout')"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Selector de pestañas Login / Registro -->
+            <div class="tabs-portal">
+                <button type="button" class="tab-portal-btn" :class="{ activo: vista === 'login' }" @click="volverLogin()" x-text="t('loginTab')"></button>
+                <button type="button" class="tab-portal-btn" :class="{ activo: vista === 'registro' }" @click="mostrarRegistro()" x-text="t('registerTab')"></button>
+            </div>
+
             <!-- ========================================================== -->
-            <!-- SECCIÓN 1: VISTA DE INICIO DE SESIÓN UNIFICADO             -->
-            <!-- Solicita correo y clave para redirigir según el rol JSON.  -->
+            <!-- SECCIÓN 1: INICIO DE SESIÓN CON JWT                        -->
             <!-- ========================================================== -->
             <div x-show="vista === 'login'" x-transition>
-                <h2 class="titulo-bienvenida">Bienvenido a CyberCaté</h2>
-                <h3 class="subtitulo" style="margin-bottom: 20px;">Iniciar Sesión</h3>
-                
-                <!-- @submit.prevent evita que la página se recargue al enviar -->
-                <form @submit.prevent="procesarLogin">
-                    <label>Correo electrónico:</label>
-                    <input type="email" x-model="loginData.correo" required placeholder="ejemplo@correo.com">
+                <p style="font-size: 13px; color: #94a3b8; margin-top: 0;" x-text="t('loginSubtitle')"></p>
 
-                    <label>Contraseña:</label>
+                <form @submit.prevent="procesarLogin">
+                    <label x-text="t('emailLabel')"></label>
+                    <input type="email" x-model="loginData.correo" required placeholder="ejemplo@correo.com" autocomplete="email">
+
+                    <label x-text="t('passwordLabel')"></label>
                     <div class="contenedor-password">
-                        <!-- Cambia dinámicamente entre 'text' y 'password' mientras presionas el ojo -->
-                        <input :type="verPasswordLogin ? 'text' : 'password'" x-model="loginData.password" required placeholder="********">
-                        <button 
-                            type="button" 
-                            class="btn-ojo-clave" 
-                            title="Mantén presionado para ver la contraseña"
-                            @mousedown="verPasswordLogin = true" 
-                            @mouseup="verPasswordLogin = false" 
+                        <input :type="verPasswordLogin ? 'text' : 'password'" x-model="loginData.password" required placeholder="••••••••" autocomplete="current-password">
+                        <button
+                            type="button"
+                            class="btn-ojo-clave"
+                            title="Ver contraseña"
+                            @mousedown="verPasswordLogin = true"
+                            @mouseup="verPasswordLogin = false"
                             @mouseleave="verPasswordLogin = false"
-                            @touchstart.prevent="verPasswordLogin = true" 
+                            @touchstart.prevent="verPasswordLogin = true"
                             @touchend.prevent="verPasswordLogin = false">
-                            <!-- Ícono SVG de Ojo -->
-                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                                 <circle cx="12" cy="12" r="3"></circle>
                             </svg>
                         </button>
                     </div>
 
-                    <!-- Mensajes dinámicos de estado (Cargando / Error) -->
-                    <div x-show="cargando" class="estado-alerta estado-cargando">Verificando credenciales en JSON...</div>
+                    <div x-show="cargando" class="estado-alerta estado-cargando" x-text="t('verifying')"></div>
+                    <div x-show="mensajeExito" x-text="mensajeExito" class="estado-alerta estado-exito"></div>
                     <div x-show="mensajeError" x-text="mensajeError" class="estado-alerta estado-error"></div>
 
                     <div class="espacio-botones">
-                        <button type="submit" :disabled="cargando">Ingresar</button>
+                        <button type="submit" :disabled="cargando" x-text="t('loginBtn')"></button>
                     </div>
                 </form>
-                <hr>
-                <button type="button" @click="mostrarRegistro()" class="btn-secundario">Crea tu cuenta</button>
             </div>
 
             <!-- ========================================================== -->
-            <!-- SECCIÓN 2: VISTA DE REGISTRO DE NUEVOS CLIENTES            -->
-            <!-- Permite crear una cuenta temporal en la memoria de sesión. -->
+            <!-- SECCIÓN 2: REGISTRO DE NUEVOS CLIENTES                     -->
             <!-- ========================================================== -->
             <div x-show="vista === 'registro'" style="display: none;" x-transition>
-                <h2 class="titulo-bienvenida">Crea tu cuenta</h2>
+                <p style="font-size: 13px; color: #94a3b8; margin-top: 0;" x-text="t('registerSubtitle')"></p>
+
                 <form @submit.prevent="procesarRegistro">
-                    <label>Nombre completo:</label>
-                    <input type="text" x-model="regData.nombre" required placeholder="Tu nombre">
+                    <div class="grilla-dos-cols">
+                        <div>
+                            <label x-text="t('fullNameLabel')"></label>
+                            <input type="text" x-model="regData.nombre" required placeholder="María López">
+                        </div>
+                        <div>
+                            <label x-text="t('nicknameLabel')"></label>
+                            <input type="text" x-model="regData.nickname" placeholder="MiauGamer">
+                        </div>
+                    </div>
 
-                    <label>Correo electrónico:</label>
-                    <input type="email" x-model="regData.correo" required placeholder="ejemplo@correo.com">
+                    <label x-text="t('emailLabel')"></label>
+                    <input type="email" x-model="regData.correo" required placeholder="ejemplo@correo.com" autocomplete="email">
 
-                    <label>Contraseña:</label>
-                    <input type="password" x-model="regData.password" required placeholder="Crea tu contraseña">
+                    <label x-text="t('birthdayLabel')"></label>
+                    <input type="date" x-model="regData.fechaNacimiento" :max="hoyISO">
+                    <span class="hint-campo" x-text="t('birthdayHint')"></span>
 
-                    <label>Confirmar Contraseña:</label>
-                    <input type="password" x-model="regData.confirm" required placeholder="Repite tu contraseña">
+                    <div class="grilla-dos-cols">
+                        <div>
+                            <label x-text="t('passwordLabel')"></label>
+                            <input type="password" x-model="regData.password" required minlength="4" placeholder="••••••••" autocomplete="new-password">
+                        </div>
+                        <div>
+                            <label x-text="t('confirmPassLabel')"></label>
+                            <input type="password" x-model="regData.confirm" required minlength="4" placeholder="••••••••" autocomplete="new-password">
+                        </div>
+                    </div>
 
+                    <div x-show="cargando" class="estado-alerta estado-cargando" x-text="t('creatingAccount')"></div>
                     <div x-show="mensajeError" x-text="mensajeError" class="estado-alerta estado-error"></div>
 
                     <div class="espacio-botones">
-                        <button type="submit">Registrarse</button>
-                        <button type="button" class="btn-secundario" @click="volverLogin()">Volver</button>
+                        <button type="submit" class="btn-exito" :disabled="cargando" x-text="t('registerBtn')"></button>
                     </div>
                 </form>
             </div>
-            
         </div>
     </div>
 
     <!-- ========================================================== -->
-    <!-- SECCIÓN 3: BOTÓN VERDE, IMAGEN Y JUEGO SNAKE               -->
+    <!-- SECCIÓN 3: EASTER EGG (BOTÓN VERDE, ALBERT Y CYBERSNAKE)   -->
     <!-- ========================================================== -->
-    <button 
-        type="button" 
-        class="btn-verde-esquina" 
-        x-show="vista === 'login'" 
+    <button
+        type="button"
+        class="btn-verde-esquina"
+        x-show="vista === 'login'"
         @click="registrarClicSecreto()"
-        title="Botón sorpresa">
+        title="✦">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="4" r="2"/>
+            <circle cx="18" cy="8" r="2"/>
+            <circle cx="20" cy="16" r="2"/>
+            <path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/>
+        </svg>
     </button>
 
-    <!-- La imagen que aparece en cada clic -->
     <div class="overlay-imagen-temporal" x-show="mostrarImagenTemporal" style="display: none;">
-        <img src="0_imagenes/albert.png" alt="Alberto Cangriagada">
+        <img src="0_imagenes/albert.png" alt="Easter Egg CyberCaté">
     </div>
 
-    <!-- AGREGAR ESTO: Etiqueta de audio oculta -->
     <audio id="audio-secreto" src="0_audio/AndamosAlbert.mp3" preload="auto"></audio>
 
-    <!-- Modal del juego Snake -->
+    <!-- Modal mejorado del juego CyberSnake -->
     <div class="overlay-snake" x-show="mostrarSnake" style="display: none;">
         <div class="modal-snake-contenido">
-            
-            <!-- Contador superior izquierdo -->
-            <div id="marcador-snake">Manzanas: 0</div>
-            
-            <!-- Botón cerrar superior derecho -->
-            <span class="boton-cerrar-snake" @click="cerrarSnake()">&times;</span>
-            
-            <h2 style="color: white; margin-top: 0; margin-bottom: 15px;">🐍 Snake Secreto</h2>
-            
-            <!-- Contenedor relativo para poder superponer el menú de perder -->
-            <div class="contenedor-lienzo-snake">
-                <!-- Lienzo más grande (600x600) -->
-                <canvas id="lienzo-snake" width="600" height="600"></canvas>
-                
-                <!-- Pantalla de Game Over (Oculta por defecto) -->
-                <div id="pantalla-perdiste" style="display: none;">
-                    <h3 style="color: #ff4c4c; font-size: 32px; margin-bottom: 20px;">¡Perdiste!</h3>
-                    <button type="button" class="btn-reiniciar-snake" onclick="iniciarJuegoSnake()">Volver a jugar</button>
+            <div class="snake-topbar">
+                <div class="snake-stats">
+                    <div class="snake-stat-pill"><span x-text="t('snakeScore')"></span>: <span id="marcador-snake">0</span></div>
+                    <div class="snake-stat-pill" style="border-color: #fbbf24; color: #fde68a;"><span x-text="t('snakeHighScore')"></span>: <span id="record-snake">0</span></div>
+                    <div class="snake-stat-pill" style="border-color: #38bdf8; color: #bae6fd;"><span x-text="t('snakeLevel')"></span>: <span id="nivel-snake">1</span></div>
+                </div>
+                <div class="snake-controls-top">
+                    <button type="button" class="btn-snake-mini" onclick="alternarPausaSnake()" id="btn-pausa-snake">⏸ Pausa</button>
+                    <span class="boton-cerrar-snake" @click="cerrarSnake()">&times;</span>
                 </div>
             </div>
 
+            <h2 style="color: #fff; margin: 0 0 12px; font-family: var(--fuente-bienvenido);" x-text="'🐍 ' + t('snakeTitle')"></h2>
+
+            <div class="contenedor-lienzo-snake">
+                <canvas id="lienzo-snake" width="480" height="480"></canvas>
+
+                <div id="pantalla-pausa-snake" style="display: none;">
+                    <h3 style="color: #38bdf8; font-size: 26px; margin: 0 0 14px;" x-text="t('snakePaused')"></h3>
+                    <button type="button" class="btn-reiniciar-snake" onclick="alternarPausaSnake()">▶ Continuar</button>
+                </div>
+
+                <div id="pantalla-perdiste" style="display: none;">
+                    <h3 style="color: #f87171; font-size: 28px; margin: 0 0 8px;" x-text="t('snakeGameOver')"></h3>
+                    <p style="color: #cbd5e1; margin: 0 0 18px;" id="resumen-final-snake"></p>
+                    <button type="button" class="btn-reiniciar-snake" onclick="iniciarJuegoSnake()" x-text="t('snakeRestart')"></button>
+                </div>
+            </div>
+
+            <!-- Controles táctiles / clic cómodos -->
+            <div class="snake-dpad">
+                <button type="button" class="dpad-up" onclick="moverSnakeManual(0, -1)" aria-label="Arriba">▲</button>
+                <button type="button" class="dpad-left" onclick="moverSnakeManual(-1, 0)" aria-label="Izquierda">◀</button>
+                <button type="button" class="dpad-down" onclick="moverSnakeManual(0, 1)" aria-label="Abajo">▼</button>
+                <button type="button" class="dpad-right" onclick="moverSnakeManual(1, 0)" aria-label="Derecha">▶</button>
+            </div>
+            <div class="snake-hint" x-text="t('snakeControlsHint')"></div>
         </div>
     </div>
 
-    <!-- Enlace al script respetando la 'I' mayúscula del archivo -->
+    <script src="app_common.js"></script>
     <script src="script_Index.js"></script>
 </body>
 </html>

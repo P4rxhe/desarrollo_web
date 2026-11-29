@@ -1,416 +1,384 @@
 /* ========================================================================== */
-/* COMPONENTE ALPINE: adminApp (Lógica del Panel de Administrador)            */
+/* COMPONENTE ALPINE: adminApp (Panel Admin + Poderes de Admin Cero + JWT)    */
 /* ========================================================================== */
 document.addEventListener('alpine:init', () => {
     Alpine.data('adminApp', () => ({
-        
-        // ==================================================================
-        // 1. VARIABLES DE ESTADO, PERFIL Y BUSCADORES
-        // ==================================================================
-        vista: 'menu', 
-        mostrarAyuda: false,
+        vista: 'menu',
         tituloRuta: '',
+        lang: window.CyberAuth.getLang(),
         menuPerfil: false,
         modalPerfil: false,
+        mostrarCambioClave: false,
         cargando: true,
         errorCarga: '',
-        inicialPerfil: 'A',
-        datosPerfil: { id: '', nombre: '', correo: '', rol: 'Administrador' },
-        
-        busquedaPC: '',
-        busquedaCuenta: '', 
 
-        // ==================================================================
-        // 2. ARREGLOS EN MEMORIA Y MODELOS DE FORMULARIOS
-        // ==================================================================
+        inicialPerfil: 'A',
+        datosPerfil: { id: '', nombre: '', nickname: '', correo: '', rol: 'admin', isAdminCero: false, idioma: 'es' },
+        configForm: { nombre: '', nickname: '', idioma: 'es', passwordActual: '', passwordNueva: '' },
+        guardandoPerfil: false,
+        errorPerfil: '',
+
+        busquedaPC: '',
+        busquedaCuenta: '',
+        filtroRolCuenta: 'todos',
+
         inventarioPCs: [],
         precios: { horaBase: 2500, horaExtra: 1000, gatoBase: 0, gatoExtra: 1500, bebida: 1200, snack: 800, imprimir: 150 },
-        listaAdmins: [],
-        cuentasEncargados: [],
+        cuentasSistema: [],
         inventarioGatos: [],
-        
-        nuevoPC: { id: '', estado: 'Disponible' },
-        nuevaCuenta: { nombre: '', correo: '', pass: '' },
+
+        nuevoPC: { id: '', categoria: 'Gamer RTX', estado: 'Disponible' },
+        nuevaCuenta: { rol: 'encargado', nombre: '', nickname: '', correo: '', pass: '', turno: 'Por definir' },
         nuevoGato: { nombre: '', tipo: '' },
-        modal: { 
-            cuenta: { abierto: false, data: {} }, 
-            gato: { abierto: false, data: {} } 
+        modal: {
+            cuenta: { abierto: false, data: {} },
+            gato: { abierto: false, data: {} }
         },
 
-        // ==================================================================
-        // 3. INICIALIZACIÓN Y CARGA DE DATOS (API Atlas con fallback a JSON)
-        // ==================================================================
         async init() {
-            const params = new URLSearchParams(window.location.search);
-            const correoURL = params.get('correo') || 'admin@mail.com';
-            const nombreURL = params.get('nombre') || 'Administrador';
-            
-            this.inicialPerfil = nombreURL.trim().charAt(0).toUpperCase();
-            this.datosPerfil.correo = correoURL;
-            this.datosPerfil.nombre = nombreURL;
-            this.datosPerfil.id = 'ADM-' + Math.floor(Math.random() * 10000);
+            const usuarioLocal = window.CyberAuth.requireAuth('admin');
+            if (!usuarioLocal) return;
 
+            this.aplicarPerfilLocal(usuarioLocal);
+            await this.cargarDatosDesdeAPI();
+        },
+
+        t(key) {
+            return window.CyberI18n.t(key, this.lang);
+        },
+
+        aplicarPerfilLocal(u) {
+            this.datosPerfil = { ...this.datosPerfil, ...u };
+            const base = (u.nickname || u.nombre || u.correo || 'A').trim();
+            this.inicialPerfil = base.charAt(0).toUpperCase();
+            if (u.idioma) this.lang = window.CyberAuth.setLang(u.idioma);
+        },
+
+        async cargarDatosDesdeAPI() {
+            this.cargando = true;
+            this.errorCarga = '';
             try {
-                // Intenta primero cargar desde la API (Atlas); si falla, usa los JSON estáticos
-                const fetchWithFallback = async (apiUrl, jsonUrl) => {
-                    try {
-                        const res = await fetch(apiUrl);
-                        if (res.ok) return await res.json();
-                    } catch (e) {}
-                    const resJson = await fetch(jsonUrl);
-                    return await resJson.json();
-                };
-
-                const [dataPCs, dataPrecios, dataAdmins, dataEncargados, dataGatos] = await Promise.all([
-                    fetchWithFallback('/api/pcs', 'Json_pcs.json'),
-                    fetchWithFallback('/api/precios', 'Json_productos_precios.json'),
-                    fetchWithFallback('/api/usuarios', 'Json_administradores.json'),
-                    fetchWithFallback('/api/encargados', 'Json_encargados.json'),
-                    fetchWithFallback('/api/gatos', 'Json_acompañantes.json')
+                const [resPerfil, resPCs, resPrecios, resCuentas, resGatos] = await Promise.all([
+                    window.apiFetch('/api/perfil'),
+                    window.apiFetch('/api/pcs'),
+                    window.apiFetch('/api/precios'),
+                    window.apiFetch('/api/cuentas'),
+                    window.apiFetch('/api/gatos')
                 ]);
 
-                if (dataPCs) this.inventarioPCs = Array.isArray(dataPCs) ? dataPCs : [];
-                if (dataPrecios) this.precios = dataPrecios.tarifas || dataPrecios;
-                if (dataAdmins) {
-                    this.listaAdmins = Array.isArray(dataAdmins) ? dataAdmins.filter(u => u.rol === 'admin' || !u.rol) : [];
-                    const adm = this.listaAdmins.find(a => (a.correo || a.usuario || '').toLowerCase() === correoURL.toLowerCase());
-                    if (adm && adm.nombre) {
-                        this.inicialPerfil = adm.nombre.trim().charAt(0).toUpperCase();
-                        this.datosPerfil.nombre = adm.nombre;
-                        this.datosPerfil.id = adm.id || this.datosPerfil.id;
-                    }
+                if (resPerfil.ok && resPerfil.data) {
+                    window.CyberAuth.updateUser(resPerfil.data);
+                    this.aplicarPerfilLocal(resPerfil.data);
                 }
-                if (dataEncargados) this.cuentasEncargados = Array.isArray(dataEncargados) ? dataEncargados : [];
-                if (dataGatos) this.inventarioGatos = Array.isArray(dataGatos) ? dataGatos : [];
-
-            } catch (e) {
-                console.error("Error leyendo datos en Admin:", e);
-                this.errorCarga = "Error al cargar datos. Verifica la conexión con el servidor.";
+                if (resPCs.ok && Array.isArray(resPCs.data)) this.inventarioPCs = resPCs.data;
+                if (resPrecios.ok && resPrecios.data) this.precios = resPrecios.data.tarifas || resPrecios.data;
+                if (resCuentas.ok && Array.isArray(resCuentas.data)) this.cuentasSistema = resCuentas.data;
+                if (resGatos.ok && Array.isArray(resGatos.data)) this.inventarioGatos = resGatos.data;
+            } catch (err) {
+                this.errorCarga = 'Error al cargar datos del panel administrador.';
             } finally {
                 this.cargando = false;
             }
         },
 
-        // ==================================================================
-        // 4. PROPIEDADES COMPUTADAS (FILTROS REACTIVOS CON X-MODEL)
-        // ==================================================================
-        get todasLasCuentas() {
-            let admins = this.listaAdmins.map(a => ({ ...a, rol: 'Administrador' }));
-            let encargados = this.cuentasEncargados.map(e => ({ ...e, rol: 'Encargado' }));
-            let combinadas = [...admins, ...encargados];
-            
-            const q = this.busquedaCuenta.trim().toLowerCase();
-            if (!q) return combinadas;
-            return combinadas.filter(c => 
-                (c.nombre && c.nombre.toLowerCase().includes(q)) || 
-                (c.correo && c.correo.toLowerCase().includes(q)) ||
-                (c.usuario && c.usuario.toLowerCase().includes(q))
-            );
-        },
-
+        // Filtros reactivos
         get pcsFiltrados() {
             const q = this.busquedaPC.trim().toLowerCase();
             if (!q) return this.inventarioPCs;
-            return this.inventarioPCs.filter(pc => 
-                (pc.id && pc.id.toLowerCase().includes(q)) || 
+            return this.inventarioPCs.filter(pc =>
+                (pc.id && pc.id.toLowerCase().includes(q)) ||
+                (pc.categoria && pc.categoria.toLowerCase().includes(q)) ||
                 (pc.estado && pc.estado.toLowerCase().includes(q))
             );
         },
 
-        // ==================================================================
-        // 5. NAVEGACIÓN ENTRE VISTAS Y MENÚ DE PERFIL
-        // ==================================================================
-        abrirSeccion(id, nombre) { this.vista = id; this.tituloRuta = ` : ${nombre}`; },
-        volverAlMenu() { this.vista = 'menu'; this.tituloRuta = ''; },
-        cerrarSesion() { window.location.href = 'index.html'; },
-        irConfiguraciones() { this.menuPerfil = false; this.modalPerfil = true; },
+        get cuentasFiltradas() {
+            const q = this.busquedaCuenta.trim().toLowerCase();
+            return this.cuentasSistema.filter(c => {
+                if (this.filtroRolCuenta !== 'todos' && c.rol !== this.filtroRolCuenta) return false;
+                if (!q) return true;
+                return (
+                    (c.id && String(c.id).toLowerCase().includes(q)) ||
+                    (c.nombre && c.nombre.toLowerCase().includes(q)) ||
+                    (c.nickname && c.nickname.toLowerCase().includes(q)) ||
+                    (c.correo && c.correo.toLowerCase().includes(q))
+                );
+            });
+        },
 
-        // ==================================================================
-        // 6. FUNCIONES CRUD CONECTADAS A LA API / ATLAS
-        // ==================================================================
-        
-        // --- 1. Gestión de PCs ---
-        async agregarPC() {
-            if (!this.nuevoPC.id.trim()) {
-                alert("Por favor ingresa un identificador para el equipo (ej: PC 13).");
-                return;
-            }
+        puedeGestionarCuenta(cuenta) {
+            if (cuenta.rol !== 'admin') return true;
+            return Boolean(this.datosPerfil.isAdminCero);
+        },
 
-            const idNuevo = this.nuevoPC.id.trim();
-            const estadoNuevo = this.nuevoPC.estado;
-
+        // Navegación & Perfil
+        abrirSeccion(id, nombre) {
+            this.vista = id;
+            this.tituloRuta = ` : ${nombre}`;
+        },
+        volverAlMenu() {
+            this.vista = 'menu';
+            this.tituloRuta = '';
+        },
+        cerrarSesion() {
+            window.CyberAuth.logout();
+        },
+        irConfiguraciones() {
+            this.menuPerfil = false;
+            this.errorPerfil = '';
+            this.mostrarCambioClave = false;
+            this.configForm = {
+                nombre: this.datosPerfil.nombre || '',
+                nickname: this.datosPerfil.nickname || '',
+                idioma: this.lang,
+                passwordActual: '',
+                passwordNueva: ''
+            };
+            this.modalPerfil = true;
+        },
+        cambiarIdiomaVivo(nuevo) {
+            this.configForm.idioma = nuevo;
+            this.lang = window.CyberAuth.setLang(nuevo);
+        },
+        async copiarTexto(txt) {
             try {
-                const respuesta = await fetch('/api/pcs', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ id: idNuevo, estado: estadoNuevo, categoria: 'Estándar' })
+                await navigator.clipboard.writeText(txt);
+                window.CyberToast.show(this.t('copiedMsg'), 'info');
+            } catch {}
+        },
+        async guardarConfiguraciones() {
+            this.guardandoPerfil = true;
+            this.errorPerfil = '';
+            try {
+                const payload = {
+                    nombre: this.configForm.nombre.trim(),
+                    nickname: this.configForm.nickname.trim(),
+                    idioma: this.configForm.idioma
+                };
+                if (this.configForm.passwordNueva) {
+                    payload.passwordActual = this.configForm.passwordActual;
+                    payload.passwordNueva = this.configForm.passwordNueva;
+                }
+
+                const { ok, data } = await window.apiFetch('/api/perfil', {
+                    method: 'PUT',
+                    body: JSON.stringify(payload)
                 });
 
-                const data = await respuesta.json();
-
-                if (respuesta.ok) {
-                    alert("PC agregado correctamente a MongoDB Atlas.");
+                if (ok && data.usuario) {
+                    window.CyberAuth.updateUser(data.usuario);
+                    this.aplicarPerfilLocal(data.usuario);
+                    this.modalPerfil = false;
+                    window.CyberToast.show(data.mensaje || 'Configuraciones guardadas.', 'success');
                 } else {
-                    alert(data.mensaje || "Error al agregar PC.");
+                    this.errorPerfil = data.mensaje || 'Error al guardar configuraciones.';
                 }
-            } catch (error) {
-                alert("Aviso: Guardado localmente (servidor no disponible).");
+            } catch {
+                this.errorPerfil = 'Error de conexión.';
+            } finally {
+                this.guardandoPerfil = false;
             }
+        },
 
-            // Actualización reactiva instantánea en la interfaz
-            this.inventarioPCs.push({ id: idNuevo, estado: estadoNuevo, categoria: 'Estándar' });
-            this.nuevoPC = { id: '', estado: 'Disponible' };
+        // --- 1. Gestión de PCs ---
+        async agregarPC() {
+            try {
+                const { ok, data } = await window.apiFetch('/api/pcs', {
+                    method: 'POST',
+                    body: JSON.stringify(this.nuevoPC)
+                });
+                if (ok && data.pc) {
+                    this.inventarioPCs.push(data.pc);
+                    this.nuevoPC = { id: '', categoria: 'Gamer RTX', estado: 'Disponible' };
+                    window.CyberToast.show(data.mensaje || 'Equipo agregado.', 'success');
+                } else {
+                    window.CyberToast.show(data.mensaje || 'No se pudo agregar el equipo.', 'error');
+                }
+            } catch {
+                window.CyberToast.show('Error al agregar equipo.', 'error');
+            }
         },
 
         async cambiarEstadoPC(idPC) {
-            const index = this.inventarioPCs.findIndex(p => p.id === idPC);
-            if (index === -1) return;
-
-            const estadoAnterior = this.inventarioPCs[index].estado;
-            const nuevoEstado = estadoAnterior === 'Disponible' ? 'Mantenimiento' : 'Disponible';
-
+            const pc = this.inventarioPCs.find(p => p.id === idPC);
+            if (!pc) return;
+            const nuevoEstado = pc.estado === 'Disponible' ? 'Mantenimiento' : 'Disponible';
             try {
-                const respuesta = await fetch(`/api/pcs/${encodeURIComponent(idPC)}`, {
+                const { ok, data } = await window.apiFetch(`/api/pcs/${encodeURIComponent(idPC)}`, {
                     method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ estado: nuevoEstado })
                 });
-
-                if (!respuesta.ok) {
-                    console.warn("No se pudo actualizar en el backend, cambiando localmente.");
+                if (ok) {
+                    pc.estado = data.nuevoEstado || nuevoEstado;
+                    window.CyberToast.show(`${idPC}: ${pc.estado}`, 'info');
+                } else {
+                    window.CyberToast.show(data.mensaje || 'Error al actualizar equipo.', 'error');
                 }
-            } catch (error) {
-                console.warn("Error de conexión al actualizar estado del PC.");
+            } catch {
+                window.CyberToast.show('Error de conexión.', 'error');
             }
-
-            // Actualizar vista reactiva
-            this.inventarioPCs[index].estado = nuevoEstado;
         },
 
         async eliminarPC(idPC) {
-            if (!confirm(`¿Estás completamente seguro de que deseas eliminar el equipo ${idPC}?`)) {
-                return;
-            }
-
+            if (!confirm(`¿Eliminar el equipo ${idPC}?`)) return;
             try {
-                const respuesta = await fetch(`/api/pcs/${encodeURIComponent(idPC)}`, {
-                    method: 'DELETE'
-                });
-
-                if (respuesta.ok) {
-                    alert("Equipo eliminado de la base de datos.");
+                const { ok, data } = await window.apiFetch(`/api/pcs/${encodeURIComponent(idPC)}`, { method: 'DELETE' });
+                if (ok) {
+                    this.inventarioPCs = this.inventarioPCs.filter(p => p.id !== idPC);
+                    window.CyberToast.show(data.mensaje || 'PC eliminado.', 'success');
+                } else {
+                    window.CyberToast.show(data.mensaje || 'Error al eliminar PC.', 'error');
                 }
-            } catch (error) {
-                console.warn("Error de conexión al eliminar PC, eliminando de la vista.");
+            } catch {
+                window.CyberToast.show('Error de conexión.', 'error');
             }
-
-            this.inventarioPCs = this.inventarioPCs.filter(p => p.id !== idPC);
         },
 
         // --- 2. Gestión de Precios ---
         async guardarPrecios() {
             try {
-                const respuesta = await fetch('/api/precios', {
+                const { ok, data } = await window.apiFetch('/api/precios', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(this.precios)
                 });
-                
-                if (respuesta.ok) {
-                    alert("Los precios se han actualizado correctamente en MongoDB Atlas.");
+                if (ok) {
+                    window.CyberToast.show(data.mensaje || 'Precios actualizados.', 'success');
                 } else {
-                    alert("Precios actualizados localmente.");
+                    window.CyberToast.show(data.mensaje || 'Error al guardar precios.', 'error');
                 }
-            } catch (error) {
-                alert("Precios guardados localmente (servidor no disponible).");
+            } catch {
+                window.CyberToast.show('Error de conexión.', 'error');
             }
         },
 
-        // --- 3. Gestión de Cuentas / Encargados ---
+        // --- 3. Gestión de Cuentas (con permisos Admin Cero) ---
         async agregarCuenta() {
-            if (!this.nuevaCuenta.nombre || !this.nuevaCuenta.correo || !this.nuevaCuenta.pass) {
-                alert("Completa todos los campos obligatorios.");
-                return;
-            }
-
-            const nueva = {
-                id: `ENC-${Date.now().toString().slice(-3)}`,
-                nombre: this.nuevaCuenta.nombre.trim(),
-                correo: this.nuevaCuenta.correo.trim().toLowerCase(),
-                pass: this.nuevaCuenta.pass.trim(),
-                turno: 'Por definir'
-            };
-
             try {
-                const respuesta = await fetch('/api/encargados', {
+                const { ok, data } = await window.apiFetch('/api/cuentas', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(nueva)
+                    body: JSON.stringify(this.nuevaCuenta)
                 });
-                
-                if (respuesta.ok) {
-                    alert("Encargado registrado en MongoDB Atlas.");
+                if (ok && data.cuenta) {
+                    this.cuentasSistema.push(data.cuenta);
+                    this.nuevaCuenta = { rol: 'encargado', nombre: '', nickname: '', correo: '', pass: '', turno: 'Por definir' };
+                    window.CyberToast.show(data.mensaje || 'Cuenta creada.', 'success');
                 } else {
-                    const data = await respuesta.json();
-                    alert(data.mensaje || "Encargado agregado a la lista.");
+                    window.CyberToast.show(data.mensaje || 'No se pudo crear la cuenta.', 'error');
                 }
-            } catch (error) {
-                alert("Encargado guardado localmente (servidor no disponible).");
+            } catch {
+                window.CyberToast.show('Error de conexión.', 'error');
             }
-
-            this.cuentasEncargados.push(nueva);
-            this.nuevaCuenta = { nombre: '', correo: '', pass: '' };
         },
 
-        async eliminarCuenta(idCuenta, nombreCuenta) {
-            if (!confirm(`¿Estás completamente seguro de que deseas eliminar la cuenta de "${nombreCuenta}"?`)) {
-                return;
-            }
-
-            try {
-                const respuesta = await fetch(`/api/encargados/${encodeURIComponent(idCuenta)}`, {
-                    method: 'DELETE'
-                });
-
-                if (respuesta.ok) {
-                    alert("Cuenta eliminada correctamente de la base de datos.");
-                }
-            } catch (error) {
-                console.warn("Error de conexión al eliminar cuenta.");
-            }
-
-            this.cuentasEncargados = this.cuentasEncargados.filter(c => c.id !== idCuenta);
-            this.listaAdmins = this.listaAdmins.filter(c => c.id !== idCuenta);
-        },
-
-        abrirModalCuenta(cuenta) { 
-            this.modal.cuenta.data = { ...cuenta }; 
-            this.modal.cuenta.abierto = true; 
+        abrirModalCuenta(cuenta) {
+            this.modal.cuenta.data = { ...cuenta, pass: '' };
+            this.modal.cuenta.abierto = true;
         },
 
         async guardarEdicionCuenta() {
-            const idCuenta = this.modal.cuenta.data.id;
-            const nombreMod = this.modal.cuenta.data.nombre;
-            const correoMod = this.modal.cuenta.data.correo;
-            const passMod = this.modal.cuenta.data.pass;
-
+            const d = this.modal.cuenta.data;
             try {
-                const respuesta = await fetch(`/api/encargados/${encodeURIComponent(idCuenta)}`, {
+                const { ok, data } = await window.apiFetch(`/api/cuentas/${encodeURIComponent(d.id)}`, {
                     method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ nombre: nombreMod, correo: correoMod, pass: passMod })
+                    body: JSON.stringify({
+                        nombre: d.nombre,
+                        nickname: d.nickname,
+                        correo: d.correo,
+                        turno: d.turno,
+                        pass: d.pass
+                    })
                 });
-
-                if (respuesta.ok) {
-                    alert("Cuenta modificada exitosamente en MongoDB Atlas.");
+                if (ok && data.cuenta) {
+                    const idx = this.cuentasSistema.findIndex(c => c.id === d.id && c.rol === d.rol);
+                    if (idx !== -1) this.cuentasSistema[idx] = data.cuenta;
+                    if (data.cuenta.id === this.datosPerfil.id && data.cuenta.rol === this.datosPerfil.rol) {
+                        window.CyberAuth.updateUser(data.cuenta);
+                        this.aplicarPerfilLocal(data.cuenta);
+                    }
+                    this.modal.cuenta.abierto = false;
+                    window.CyberToast.show(data.mensaje || 'Cuenta actualizada.', 'success');
+                } else {
+                    window.CyberToast.show(data.mensaje || 'No se pudo actualizar la cuenta.', 'error');
                 }
-            } catch (error) {
-                console.warn("Error al conectar con la API, actualizando vista.");
+            } catch {
+                window.CyberToast.show('Error al actualizar cuenta.', 'error');
             }
-
-            // Actualizar vista localmente
-            const idxEnc = this.cuentasEncargados.findIndex(c => c.id === idCuenta);
-            if (idxEnc !== -1) {
-                this.cuentasEncargados[idxEnc].nombre = nombreMod;
-                this.cuentasEncargados[idxEnc].correo = correoMod;
-                this.cuentasEncargados[idxEnc].pass = passMod;
-            }
-            const idxAdm = this.listaAdmins.findIndex(c => c.id === idCuenta);
-            if (idxAdm !== -1) {
-                this.listaAdmins[idxAdm].nombre = nombreMod;
-                this.listaAdmins[idxAdm].correo = correoMod;
-                this.listaAdmins[idxAdm].pass = passMod;
-            }
-            
-            this.modal.cuenta.abierto = false;
-        },
-        
-        // --- 4. Gestión de Gatos Acompañantes ---
-        async agregarGato() {
-            if (!this.nuevoGato.nombre.trim() || !this.nuevoGato.tipo.trim()) {
-                alert("Completa el nombre y la raza/tipo del acompañante.");
-                return;
-            }
-
-            const nuevo = {
-                id: `CAT-${Date.now().toString().slice(-4)}`,
-                nombre: this.nuevoGato.nombre.trim(),
-                tipo: this.nuevoGato.tipo.trim(),
-                llego: 'Sí',
-                horario: '10:00 - 18:00',
-                estado: 'Disponible',
-                asignacion: 'Ninguna'
-            };
-
-            try {
-                const respuesta = await fetch('/api/gatos', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(nuevo)
-                });
-
-                if (respuesta.ok) {
-                    alert("Acompañante registrado exitosamente en MongoDB Atlas.");
-                }
-            } catch (error) {
-                alert("Acompañante agregado localmente.");
-            }
-
-            this.inventarioGatos.push(nuevo);
-            this.nuevoGato = { nombre: '', tipo: '' };
         },
 
-        async eliminarGato(idGato, nombreGato) {
-            if (!confirm(`¿Estás seguro de que deseas dar de baja al acompañante "${nombreGato}"?`)) {
-                return;
-            }
-
+        async eliminarCuenta(cuenta) {
+            if (!confirm(`¿Seguro que deseas eliminar la cuenta de "${cuenta.nombre}" (${cuenta.rol})?`)) return;
             try {
-                const respuesta = await fetch(`/api/gatos/${encodeURIComponent(idGato)}`, {
+                const { ok, data } = await window.apiFetch(`/api/cuentas/${encodeURIComponent(cuenta.id)}`, {
                     method: 'DELETE'
                 });
-
-                if (respuesta.ok) {
-                    alert("Acompañante eliminado de la base de datos.");
+                if (ok) {
+                    this.cuentasSistema = this.cuentasSistema.filter(c => !(c.id === cuenta.id && c.rol === cuenta.rol));
+                    window.CyberToast.show(data.mensaje || 'Cuenta eliminada.', 'success');
+                } else {
+                    window.CyberToast.show(data.mensaje || 'No se pudo eliminar.', 'error');
                 }
-            } catch (error) {
-                console.warn("Error al eliminar acompañante del backend.");
+            } catch {
+                window.CyberToast.show('Error de conexión al eliminar cuenta.', 'error');
             }
-
-            this.inventarioGatos = this.inventarioGatos.filter(g => g.id !== idGato);
         },
 
-        abrirModalGato(gato) { 
-            this.modal.gato.data = { ...gato }; 
-            this.modal.gato.abierto = true; 
+        // --- 4. Gestión de Gatos ---
+        async agregarGato() {
+            try {
+                const { ok, data } = await window.apiFetch('/api/gatos', {
+                    method: 'POST',
+                    body: JSON.stringify(this.nuevoGato)
+                });
+                if (ok && data.gato) {
+                    this.inventarioGatos.push(data.gato);
+                    this.nuevoGato = { nombre: '', tipo: '' };
+                    window.CyberToast.show(data.mensaje || 'Acompañante registrado.', 'success');
+                } else {
+                    window.CyberToast.show(data.mensaje || 'Error al registrar gato.', 'error');
+                }
+            } catch {
+                window.CyberToast.show('Error de conexión.', 'error');
+            }
+        },
+
+        abrirModalGato(gato) {
+            this.modal.gato.data = { ...gato };
+            this.modal.gato.abierto = true;
         },
 
         async guardarEdicionGato() {
-            const idGato = this.modal.gato.data.id;
-            const nombreMod = this.modal.gato.data.nombre;
-            const tipoMod = this.modal.gato.data.tipo;
-
+            const d = this.modal.gato.data;
             try {
-                const respuesta = await fetch(`/api/gatos/${encodeURIComponent(idGato)}`, {
+                const { ok, data } = await window.apiFetch(`/api/gatos/${encodeURIComponent(d.id)}`, {
                     method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ nombre: nombreMod, tipo: tipoMod })
+                    body: JSON.stringify({ nombre: d.nombre, tipo: d.tipo })
                 });
-
-                if (respuesta.ok) {
-                    alert("Datos del acompañante modificados exitosamente.");
+                if (ok && data.gato) {
+                    const idx = this.inventarioGatos.findIndex(g => g.id === d.id);
+                    if (idx !== -1) this.inventarioGatos[idx] = data.gato;
+                    this.modal.gato.abierto = false;
+                    window.CyberToast.show(data.mensaje || 'Acompañante actualizado.', 'success');
+                } else {
+                    window.CyberToast.show(data.mensaje || 'Error al modificar gato.', 'error');
                 }
-            } catch (error) {
-                console.warn("Error de conexión al modificar gato.");
+            } catch {
+                window.CyberToast.show('Error de conexión.', 'error');
             }
+        },
 
-            const idx = this.inventarioGatos.findIndex(g => g.id === idGato);
-            if (idx !== -1) {
-                this.inventarioGatos[idx].nombre = nombreMod;
-                this.inventarioGatos[idx].tipo = tipoMod;
+        async eliminarGato(idGato, nombreGato) {
+            if (!confirm(`¿Dar de baja a "${nombreGato}"?`)) return;
+            try {
+                const { ok, data } = await window.apiFetch(`/api/gatos/${encodeURIComponent(idGato)}`, { method: 'DELETE' });
+                if (ok) {
+                    this.inventarioGatos = this.inventarioGatos.filter(g => g.id !== idGato);
+                    window.CyberToast.show(data.mensaje || 'Acompañante eliminado.', 'success');
+                } else {
+                    window.CyberToast.show(data.mensaje || 'Error al eliminar gato.', 'error');
+                }
+            } catch {
+                window.CyberToast.show('Error de conexión.', 'error');
             }
-            
-            this.modal.gato.abierto = false;
         }
     }));
 });
