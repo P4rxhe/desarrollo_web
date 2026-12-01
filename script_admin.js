@@ -252,7 +252,7 @@ document.addEventListener('alpine:init', () => {
                 });
                 if (ok) {
                     if (data.anuncios) this.anuncios = { ...this.anuncios, ...data.anuncios };
-                    window.CyberToast.show(data.mensaje || 'Precios y anuncios guardados en MongoDB.', 'success');
+                    window.CyberToast.show(data.mensaje || 'Precios y anuncios guardados correctamente.', 'success');
                 } else {
                     window.CyberToast.show(data.mensaje || 'Error al guardar.', 'error');
                 }

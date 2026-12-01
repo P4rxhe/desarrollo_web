@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Encargado - CyberCaté</title>
+    <link rel="icon" type="image/png" href="0_imagenes/favicon.png">
     <link rel="stylesheet" href="style.css">
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
@@ -251,7 +252,7 @@
                 </div>
 
                 <div class="espacio-botones">
-                    <button type="submit" class="btn-exito">Iniciar Sesión y Guardar en MongoDB</button>
+                    <button type="submit" class="btn-exito">Iniciar Sesión</button>
                 </div>
             </form>
         </div>
@@ -309,7 +310,7 @@
     <!-- ========================================================== -->
     <section class="contenido-panel" x-show="vista === 'sec-historial'" style="display: none;">
         <div class="tarjeta-trabajo">
-            <h2>📊 Sesiones del Turno Actual (MongoDB)</h2>
+            <h2>📊 Sesiones del Turno Actual</h2>
             <div x-show="registroClientes.length === 0" class="estado-alerta estado-vacio">Aún no se han registrado sesiones en este turno.</div>
             <div class="tabla-wrapper" x-show="registroClientes.length > 0">
                 <table class="tabla-datos">
@@ -409,7 +410,7 @@
                     <div><label>Fecha y Hora:</label><input type="datetime-local" x-model="reservaManual.fecha" required></div>
                     <div><label>Horas:</label><input type="number" x-model.number="reservaManual.horas" required min="1" max="24"></div>
                 </div>
-                <div class="espacio-botones"><button type="submit" class="btn-exito">Guardar Reserva en MongoDB</button></div>
+                <div class="espacio-botones"><button type="submit" class="btn-exito">Guardar Reserva</button></div>
             </form>
         </div>
 

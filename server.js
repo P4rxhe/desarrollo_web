@@ -819,7 +819,7 @@ async function actualizarPreciosHandler(req, res) {
 
     const docActualizado = await db.collection('precios').findOne({});
     return res.json({
-      mensaje: 'Configuración actualizada en MongoDB.',
+      mensaje: 'Configuración actualizada correctamente.',
       tarifas: docActualizado.tarifas,
       anuncios: docActualizado.anuncios
     });
@@ -930,7 +930,7 @@ app.post('/api/sesiones', autenticarJWT, requerirRol('encargado', 'admin'), asyn
       );
     }
 
-    return res.status(201).json({ mensaje: 'Sesión iniciada y guardada en MongoDB.', sesion: nuevaSesion });
+    return res.status(201).json({ mensaje: 'Sesión iniciada correctamente.', sesion: nuevaSesion });
   } catch (err) {
     return res.status(500).json({ mensaje: 'Error al iniciar sesión: ' + err.message });
   }
