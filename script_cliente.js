@@ -24,7 +24,7 @@ document.addEventListener('alpine:init', () => {
         listaPCs: [],
         misReservas: [],
         precios: { horaBase: 2500, horaExtra: 1000, gatoBase: 0, gatoExtra: 1500, bebida: 1200, snack: 800, imprimir: 150 },
-        anuncios: { activo: false, modo: 'permanente', titulo: 'OURS', url: 'http://184.197.72.83/' },
+        anuncios: { activo: false, modo: 'permanente', titulo: 'HOURTZ', url: 'http://184.197.72.83/' },
         imagenesAnuncio: [
             '0_imagenes/anuncio_vertical.jpg',
             '0_imagenes/anuncio_2.jpg',
