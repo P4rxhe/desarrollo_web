@@ -790,199 +790,238 @@ window.CyberCatMascot = {
     returnStartY: 0,
     returnProgress: 0,
 
-    // Sprites 24x24 en pixel art: gato negro con cara más redonda, cuerpo definido y ojos verdes
+    // Sprites 18x18 de píxeles gruesos (8x8px por celda): gato negro en 4 patas + cola animada + ojos verdes
     palette: {
-        r: '#334155', // borde sutil para destacar sobre fondos oscuros
-        k: '#090d16', // pelaje negro profundo
-        g: '#1e293b', // brillo suave en panza/mejillas
-        p: '#f472b6', // orejas/nariz rosada
-        v: '#22c55e', // ojos verdes
-        l: '#86efac', // brillo verde en ojos
-        e: '#052e16', // pupila / ojo cerrado
-        w: '#94a3b8'  // bigotes
+        o: '#05070b', // contorno negro puro y bigotes
+        k: '#1e232c', // pelaje negro carbón (contrasta con contorno)
+        g: '#2d3544', // brillo sutil en panza/mejillas
+        p: '#f9a8d4', // orejas rosadas
+        v: '#22c55e', // ojos verdes brillantes
+        e: '#052e16'  // pupila / ojo cerrado
     },
     sprites: {
+        // Caminata en 4 patas (4 frames con movimiento de patas y cola)
         walk1: [
-            '........................',
-            '......rr........rr......',
-            '.....rkkr......rkkr.....',
-            '.....rkpkr....rkpkr.....',
-            '....rkkpkrrrrrrkpkkr....',
-            '....rkkkkkkkkkkkkkkr....',
-            '...rkkkkkkkkkkkkkkkkr...',
-            '...rkkkvlkkkkkkvlkkkr...',
-            '..wrkkkvekkkkkkvekkkrw..',
-            '...rkkkkkkkppkkkkkkkr...',
-            '..wrkkkkggggggggkkkkrw..',
-            '...rrrrkkkkkkkkkkrrrr...',
-            '.rr...rkkkkkkkkkkkkr....',
-            'rkr...rkkkkkgggkkkkr....',
-            'rkkr..rkkkkkgggkkkkr....',
-            '.rkkrrrkkkkkkkkkkkkr....',
-            '..rrrkkkkkkkkkkkkkkr....',
-            '....rkkkkkkkkkkkkkkr....',
-            '....rkkkrr....rkkkrr....',
-            '....rkkkr......rkkkr....',
-            '....rrrr........rrrr....',
-            '........................',
-            '........................',
-            '........................'
+            '..................',
+            '........ooo..ooo..',
+            '........opkooopko.',
+            '.......okkkkkkkkko',
+            '.......okkkvkkkvko',
+            '.oo....okkkekkkeko',
+            'okko..ookkkkppkkko',
+            '.okkoooookkkkkkkoo',
+            '..okkkkkkkkkkkkko.',
+            '..okkkkkggggkkkko.',
+            '...okkkkkkkkkkko..',
+            '...okkkkkkkkkkko..',
+            '...okko.okkookko..',
+            '...okko..okk.okko.',
+            '...ooo....oo..ooo.',
+            '..................',
+            '..................',
+            '..................'
         ],
         walk2: [
-            '........................',
-            '......rr........rr......',
-            '.....rkkr......rkkr.....',
-            '.....rkpkr....rkpkr.....',
-            '....rkkpkrrrrrrkpkkr....',
-            '....rkkkkkkkkkkkkkkr....',
-            '...rkkkkkkkkkkkkkkkkr...',
-            '...rkkkvlkkkkkkvlkkkr...',
-            '..wrkkkvekkkkkkvekkkrw..',
-            '...rkkkkkkkppkkkkkkkr...',
-            '..wrkkkkggggggggkkkkrw..',
-            '...rrrrkkkkkkkkkkrrrr...',
-            '..rr..rkkkkkkkkkkkkr....',
-            '.rkr..rkkkkkgggkkkkr....',
-            '.rkkrrrkkkkkgggkkkkr....',
-            '..rrrkkkkkkkkkkkkkkr....',
-            '....rkkkkkkkkkkkkkkr....',
-            '.....rkkkkkkkkkkkkr.....',
-            '......rkkkr..rkkkr......',
-            '......rkkkr..rkkkr......',
-            '......rrrr....rrrr......',
-            '........................',
-            '........................',
-            '........................'
+            '..................',
+            '........ooo..ooo..',
+            '........opkooopko.',
+            '.......okkkkkkkkko',
+            '.......okkkvkkkvko',
+            '.......okkkekkkeko',
+            '.ooo..ookkkkppkkko',
+            'okkkoooookkkkkkkoo',
+            '..okkkkkkkkkkkkko.',
+            '..okkkkkggggkkkko.',
+            '...okkkkkkkkkkko..',
+            '...okkkkkkkkkkko..',
+            '....okko.okkookko.',
+            '...okko...okko.oo.',
+            '...ooo.....ooo....',
+            '..................',
+            '..................',
+            '..................'
         ],
-        sit: [
-            '........................',
-            '......rr........rr......',
-            '.....rkkr......rkkr.....',
-            '.....rkpkr....rkpkr.....',
-            '....rkkpkrrrrrrkpkkr....',
-            '....rkkkkkkkkkkkkkkr....',
-            '...rkkkkkkkkkkkkkkkkr...',
-            '...rkkkvlkkkkkkvlkkkr...',
-            '..wrkkkvekkkkkkvekkkrw..',
-            '...rkkkkkkkppkkkkkkkr...',
-            '..wrkkkkggggggggkkkkrw..',
-            '...rrrrkkkkkkkkkkrrrr...',
-            '....rkkkkkkkkkkkkkkr....',
-            '....rkkkkkgggggkkkkr....',
-            '....rkkkkkgggggkkkkr.rr.',
-            '....rkkkkkgggggkkkkr.rkr',
-            '....rkkkkkkkkkkkkkkr.rkr',
-            '....rkkkkkkkkkkkkkkr.rkr',
-            '....rkkkkr....rkkkkrrrkr',
-            '....rkkkkr....rkkkkrrrr.',
-            '....rrrrr......rrrrr....',
-            '........................',
-            '........................',
-            '........................'
+        walk3: [
+            '..................',
+            '........ooo..ooo..',
+            '........opkooopko.',
+            '.......okkkkkkkkko',
+            '.......okkkvkkkvko',
+            '.......okkkekkkeko',
+            '..oo..ookkkkppkkko',
+            '.okkoooookkkkkkkoo',
+            '..okkkkkkkkkkkkko.',
+            '..okkkkkggggkkkko.',
+            '...okkkkkkkkkkko..',
+            '...okkkkkkkkkkko..',
+            '...okko.okkookko..',
+            '....okko.okko.okko',
+            '....ooo...ooo..ooo',
+            '..................',
+            '..................',
+            '..................'
         ],
+        walk4: [
+            '..................',
+            '........ooo..ooo..',
+            '........opkooopko.',
+            '.......okkkkkkkkko',
+            '.......okkkvkkkvko',
+            '...oo..okkkekkkeko',
+            '..okkoookkkkppkkko',
+            '...okkoookkkkkkkoo',
+            '..okkkkkkkkkkkkko.',
+            '..okkkkkggggkkkko.',
+            '...okkkkkkkkkkko..',
+            '...okkkkkkkkkkko..',
+            '...okko..okko.okko',
+            '...okko..okko..oo.',
+            '...ooo....ooo.....',
+            '..................',
+            '..................',
+            '..................'
+        ],
+        // Sentado (como la imagen de referencia, moviendo la cola y parpadeando)
+        sit1: [
+            '..................',
+            '..ooo......ooo....',
+            '.opkkoooooopkko...',
+            '.okkkkkkkkkkkko...',
+            '.okkkkkkkkkkkko...',
+            'ookkkvkkkkvkkkko..',
+            'ookkkekkkkekkkko..',
+            '.okkkkkookkkkko...',
+            '..oooooooooooo....',
+            '...okkkkkkkko.....',
+            '...okkkggkkko..oo.',
+            '...okkkggkkko.okko',
+            '...okkkkkkkko.okko',
+            '...okkkkkkkkrookko',
+            '...okkookkokkkkko.',
+            '...ooo..oo.ooooo..',
+            '..................',
+            '..................'
+        ],
+        sit2: [
+            '..................',
+            '..ooo......ooo....',
+            '.opkkoooooopkko...',
+            '.okkkkkkkkkkkko...',
+            '.okkkkkkkkkkkko...',
+            'ookkkvkkkkvkkkko..',
+            'ookkkekkkkekkkko..',
+            '.okkkkkookkkkko...',
+            '..oooooooooooo....',
+            '...okkkkkkkko.....',
+            '...okkkggkkko.....',
+            '...okkkggkkko..oo.',
+            '...okkkkkkkko.okko',
+            '...okkkkkkkkrookko',
+            '...okkookkokkkkko.',
+            '...ooo..oo.ooooo..',
+            '..................',
+            '..................'
+        ],
+        sitBlink: [
+            '..................',
+            '..ooo......ooo....',
+            '.opkkoooooopkko...',
+            '.okkkkkkkkkkkko...',
+            '.okkkkkkkkkkkko...',
+            'ookkkkkkkkkkkkko..',
+            'ookkkeekkkkeekko..',
+            '.okkkkkookkkkko...',
+            '..oooooooooooo....',
+            '...okkkkkkkko.....',
+            '...okkkggkkko..oo.',
+            '...okkkggkkko.okko',
+            '...okkkkkkkko.okko',
+            '...okkkkkkkkrookko',
+            '...okkookkokkkkko.',
+            '...ooo..oo.ooooo..',
+            '..................',
+            '..................'
+        ],
+        // Completamente dormido acurrucado en el suelo
         sleep1: [
-            '........................',
-            '........................',
-            '........................',
-            '........................',
-            '........................',
-            '........................',
-            '........................',
-            '........................',
-            '........................',
-            '......rr........rr......',
-            '.....rkkr......rkkr.....',
-            '.....rkpkr....rkpkr.....',
-            '....rkkpkrrrrrrkpkkr....',
-            '...rkkkkkkkkkkkkkkkkr...',
-            '...rkkkeeekkkkeeekkkr...',
-            '..wrkkkkkkkppkkkkkkkrw..',
-            '..rkkkkkggggggggkkkrrr..',
-            '..rkkkkkkkkkkkkkkkkkkrr.',
-            '..rkkkkkkgggggggkkkkkkkr',
-            '..rkkkkkkkkkkkkkkkkkkkkr',
-            '...rrrrrrrrrrrrrrrrrrrr.',
-            '........................',
-            '........................',
-            '........................'
+            '..................',
+            '..................',
+            '..................',
+            '..................',
+            '..................',
+            '..................',
+            '..................',
+            '..ooo......ooo....',
+            '.opkkoooooopkko...',
+            '.okkkkkkkkkkkko...',
+            'ookkkeekkkkeekko..',
+            '.okkkkkookkkkkkko.',
+            '.okkkkkgggggkkkkoo',
+            '.okkkkkkkkkkkkkkko',
+            '..ooooooooooooooo.',
+            '..................',
+            '..................',
+            '..................'
         ],
         sleep2: [
-            '........................',
-            '........................',
-            '........................',
-            '........................',
-            '........................',
-            '........................',
-            '........................',
-            '........................',
-            '........................',
-            '........................',
-            '......rr........rr......',
-            '.....rkkr......rkkr.....',
-            '.....rkpkr....rkpkr.....',
-            '....rkkpkrrrrrrkpkkr....',
-            '...rkkkkkkkkkkkkkkkkr...',
-            '...rkkkeeekkkkeeekkkr...',
-            '..wrkkkkkkkppkkkkkkkrw..',
-            '..rkkkkkggggggggkkkrrr..',
-            '..rkkkkkkkkkkkkkkkkkkrr.',
-            '..rkkkkkkkkkkkkkkkkkkkkr',
-            '...rrrrrrrrrrrrrrrrrrrr.',
-            '........................',
-            '........................',
-            '........................'
+            '..................',
+            '..................',
+            '..................',
+            '..................',
+            '..................',
+            '..................',
+            '..................',
+            '..................',
+            '..ooo......ooo....',
+            '.opkkoooooopkko...',
+            '.okkkkkkkkkkkko...',
+            'ookkkeekkkkeekko..',
+            '.okkkkkookkkkkkko.',
+            '.okkkkkgggggkkkko.',
+            '..oooooooooooooo..',
+            '..................',
+            '..................',
+            '..................'
         ],
         held: [
-            '........................',
-            '......rr........rr......',
-            '.....rkkr......rkkr.....',
-            '.....rkpkr....rkpkr.....',
-            '....rkkpkrrrrrrkpkkr....',
-            '....rkkkkkkkkkkkkkkr....',
-            '...rkkkkkkkkkkkkkkkkr...',
-            '...rkkvvlkkkkkkvvlkkr...',
-            '..wrkkveekkkkkkveekkrw..',
-            '...rkkkkkkkppkkkkkkkr...',
-            '..wrkkkkggggggggkkkkrw..',
-            '...rrrrkkkkkkkkkkrrrr...',
-            '....rkkkkkkkkkkkkkkr....',
-            '....rkkkkkgggggkkkkr....',
-            '....rkkkkkkkkkkkkkkr....',
-            '...rkrkkrkkkkkkrkkrkr...',
-            '...rr.rkrkkkkkkrkr.rr...',
-            '......rkrkkkkkkrkr......',
-            '......rr.rkkkkr.rr......',
-            '.........rkkkkr.........',
-            '.........rkkkkr.........',
-            '.........rrrrrr.........',
-            '........................',
-            '........................'
+            '..................',
+            '..ooo......ooo....',
+            '.opkkoooooopkko...',
+            '.okkkkkkkkkkkko...',
+            '.okkkvvkkkvvkko...',
+            'ookkkvekkkvekkko..',
+            'ookkkkkkkkkkkkko..',
+            '.okkkkkookkkkko...',
+            '..oooooooooooo....',
+            '...okkkkkkkko.....',
+            '..ookkkggkkkkoo...',
+            '.okkokkkkkkokkko..',
+            '.oo..okkkko..oo...',
+            '.....okkkko.......',
+            '.....okooko.......',
+            '.....oo..oo.......',
+            '..................',
+            '..................'
         ],
         meow: [
-            '......rr........rr......',
-            '.....rkkr......rkkr.....',
-            '.....rkpkr....rkpkr.....',
-            '....rkkpkrrrrrrkpkkr....',
-            '....rkkkkkkkkkkkkkkr....',
-            '...rkkkkkkkkkkkkkkkkr...',
-            '...rkkvlvkkkkkkvlvkkr...',
-            '..wrkkkkkkkkkkkkkkkkrw..',
-            '...rkkkkkkkppkkkkkkkr...',
-            '..wrkkkkggppwwggkkkkrw..',
-            '...rrrrkkkkkkkkkkrrrr...',
-            '.rr...rkkkkkkkkkkkkr....',
-            'rkr...rkkkkkgggkkkkr....',
-            '.rkrrrkkkkkkkkkkkkkr....',
-            '..rrrkkkkkkkkkkkkkkr....',
-            '....rkkkrr....rkkkrr....',
-            '....rkkkr......rkkkr....',
-            '....rrrr........rrrr....',
-            '........................',
-            '........................',
-            '........................',
-            '........................',
-            '........................',
-            '........................'
+            '..ooo......ooo....',
+            '.opkkoooooopkko...',
+            '.okkkkkkkkkkkko...',
+            '.okkkvkkkkvkkko...',
+            'ookkkekkkkekkkko..',
+            'ookkkkkppkkkkkko..',
+            '.okkkkpoopkkkko...',
+            '..oooooooooooo....',
+            '...okkkkkkkko..oo.',
+            '...okkkggkkko.okko',
+            '...okkkkkkkko.okko',
+            '...okkkkkkkkrookko',
+            '...okkookkokkkkko.',
+            '...ooo..oo.ooooo..',
+            '..................',
+            '..................',
+            '..................',
+            '..................'
         ]
     },
 
@@ -1132,13 +1171,13 @@ window.CyberCatMascot = {
         const ctx = this.canvas.getContext('2d');
         const rows = this.sprites[nombre] || this.sprites.walk1;
         ctx.clearRect(0, 0, 144, 144);
-        for (let y = 0; y < 24; y++) {
+        for (let y = 0; y < 18; y++) {
             const row = rows[y] || '';
-            for (let x = 0; x < 24; x++) {
+            for (let x = 0; x < 18; x++) {
                 const ch = row[x];
                 if (ch && ch !== '.' && this.palette[ch]) {
                     ctx.fillStyle = this.palette[ch];
-                    ctx.fillRect(x * 6, y * 6, 6, 6);
+                    ctx.fillRect(x * 8, y * 8, 8, 8);
                 }
             }
         }
@@ -1169,12 +1208,13 @@ window.CyberCatMascot = {
             }
         } else if (this.state === 'walk') {
             this.yOffset = 0;
-            this.x += this.dir * (dt * 0.045);
+            this.x += this.dir * (dt * 0.048);
             const maxX = Math.max(40, window.innerWidth - 172);
             if (this.x >= maxX) { this.x = maxX; this.dir = -1; }
             if (this.x <= 12) { this.x = 12; this.dir = 1; }
 
-            const spr = Math.floor(this.frame / 220) % 2 === 0 ? 'walk1' : 'walk2';
+            const walkFrames = ['walk1', 'walk2', 'walk3', 'walk4'];
+            const spr = walkFrames[Math.floor(this.frame / 160) % 4];
             this.dibujarSprite(spr);
 
             if (this.stateTimer <= 0) {
@@ -1185,11 +1225,13 @@ window.CyberCatMascot = {
                     this.zzzEl.style.display = 'flex';
                 } else {
                     this.state = 'sit';
-                    this.stateTimer = 180 + Math.random() * 140;
+                    this.stateTimer = 200 + Math.random() * 140;
                 }
             }
         } else if (this.state === 'sit') {
-            this.dibujarSprite('sit');
+            const tick = Math.floor(this.frame / 360) % 8;
+            const spr = tick === 7 ? 'sitBlink' : (tick % 2 === 0 ? 'sit1' : 'sit2');
+            this.dibujarSprite(spr);
             if (this.stateTimer <= 0) {
                 this.state = Math.random() < 0.65 ? 'sleep' : 'walk';
                 this.stateTimer = this.state === 'sleep' ? (1000 + Math.random() * 500) : (260 + Math.random() * 200);
