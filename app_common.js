@@ -777,6 +777,8 @@ window.CyberCatMascot = {
     state: 'walk', // 'walk' | 'sit' | 'sleep' | 'meow' | 'drag' | 'returning'
     frame: 0,
     stateTimer: 0,
+    bubbleTimer: 0,
+    lastPhrase: '',
     rafId: null,
     lastTick: 0,
     audioCtx: null,
@@ -1153,12 +1155,20 @@ window.CyberCatMascot = {
 
     reaccionarAlClic() {
         const frases = ['Miau! 🐾', 'Purr~ ♥', '¡Hola! 😸', 'Miau~ 🐟', '¡Acaríciame! ✨'];
+        const disponibles = frases.filter(f => f !== this.lastPhrase);
+        const elegida = disponibles[Math.floor(Math.random() * disponibles.length)];
+        this.lastPhrase = elegida;
+
         const estabaDurmiendo = this.state === 'sleep';
         this.state = 'meow';
-        this.stateTimer = 110;
+        this.stateTimer = 75;
+        this.bubbleTimer = 4500;
         this.zzzEl.style.display = 'none';
-        this.bubble.textContent = estabaDurmiendo ? '¡Miau! 🙀' : frases[Math.floor(Math.random() * frases.length)];
+        this.bubble.textContent = estabaDurmiendo ? '¡Miau! 🙀' : elegida;
         this.bubble.style.display = 'block';
+        this.bubble.style.animation = 'none';
+        void this.bubble.offsetWidth;
+        this.bubble.style.animation = '';
         this.container.classList.remove('cat-hop');
         void this.container.offsetWidth;
         this.container.classList.add('cat-hop');
@@ -1190,6 +1200,14 @@ window.CyberCatMascot = {
 
         this.frame += dt;
         this.stateTimer -= dt / 16.6;
+
+        if (this.bubbleTimer > 0) {
+            this.bubbleTimer -= dt;
+            if (this.bubbleTimer <= 0 && this.state !== 'returning') {
+                this.bubbleTimer = 0;
+                this.bubble.style.display = 'none';
+            }
+        }
 
         if (this.state === 'drag') {
             this.dibujarSprite('held');
@@ -1250,7 +1268,6 @@ window.CyberCatMascot = {
         } else if (this.state === 'meow') {
             this.dibujarSprite('meow');
             if (this.stateTimer <= 0) {
-                this.bubble.style.display = 'none';
                 this.state = 'walk';
                 this.stateTimer = 260 + Math.random() * 200;
             }
