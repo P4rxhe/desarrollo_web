@@ -709,13 +709,18 @@ button:disabled {
 /* GRILLA DEL MENÚ PRINCIPAL (TARJETAS FUTURISTAS CON IMÁGENES)               */
 /* ========================================================================== */
 .grilla-botones {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 26px;
-    margin-top: 20px;
+    margin: 20px auto 0;
+    max-width: 1020px;
 }
 
 .item-grilla {
+    flex: 0 1 300px;
+    width: 100%;
+    max-width: 320px;
     background: rgba(17, 24, 39, 0.55);
     backdrop-filter: blur(14px);
     border: 1px solid rgba(255, 255, 255, 0.16);
@@ -1971,6 +1976,23 @@ button:disabled {
     z-index: 20;
 }
 
+body.layout-panel .cyber-footer {
+    padding: 40px 24px 20px;
+    background: linear-gradient(to top, rgba(10, 14, 26, 0.78) 0%, rgba(10, 14, 26, 0.35) 65%, transparent 100%);
+    backdrop-filter: blur(6px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 28%);
+    mask-image: linear-gradient(to bottom, transparent 0%, black 28%);
+}
+
+body.layout-panel .cyber-footer-tab {
+    background: transparent;
+    backdrop-filter: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 6px 12px;
+}
+
 .cyber-footer-tab {
     width: 100%;
     max-width: 1140px;
@@ -2063,22 +2085,22 @@ button:disabled {
 }
 
 .cyber-cat-canvas {
-    width: 64px;
-    height: 64px;
+    width: 128px;
+    height: 128px;
     image-rendering: pixelated;
     image-rendering: crisp-edges;
-    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
 }
 
 .cyber-cat-bubble {
     position: absolute;
-    bottom: 66px;
+    bottom: 118px;
     background: rgba(15, 23, 42, 0.94);
-    color: #fef3c7;
-    border: 1px solid rgba(245, 158, 11, 0.6);
-    border-radius: 10px;
-    padding: 4px 9px;
-    font-size: 11px;
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.6);
+    border-radius: 12px;
+    padding: 5px 11px;
+    font-size: 12px;
     font-weight: 700;
     white-space: nowrap;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
@@ -2087,10 +2109,10 @@ button:disabled {
 
 .cyber-cat-zzz {
     position: absolute;
-    bottom: 58px;
-    right: 4px;
+    bottom: 92px;
+    right: 12px;
     display: flex;
-    gap: 2px;
+    gap: 3px;
     font-family: var(--fuente-mono);
     font-weight: 800;
     color: #93c5fd;
@@ -2098,9 +2120,9 @@ button:disabled {
     pointer-events: none;
 }
 
-.cyber-cat-zzz span:nth-child(1) { font-size: 11px; animation: catZzzFloat 1.8s infinite 0s; }
-.cyber-cat-zzz span:nth-child(2) { font-size: 13px; animation: catZzzFloat 1.8s infinite 0.4s; }
-.cyber-cat-zzz span:nth-child(3) { font-size: 15px; animation: catZzzFloat 1.8s infinite 0.8s; }
+.cyber-cat-zzz span:nth-child(1) { font-size: 13px; animation: catZzzFloat 1.8s infinite 0s; }
+.cyber-cat-zzz span:nth-child(2) { font-size: 16px; animation: catZzzFloat 1.8s infinite 0.4s; }
+.cyber-cat-zzz span:nth-child(3) { font-size: 19px; animation: catZzzFloat 1.8s infinite 0.8s; }
 
 .cyber-cat-mascot.cat-hop .cyber-cat-canvas {
     animation: catHop 0.35s ease-out;
