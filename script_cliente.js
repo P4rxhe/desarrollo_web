@@ -24,7 +24,16 @@ document.addEventListener('alpine:init', () => {
         listaPCs: [],
         misReservas: [],
         precios: { horaBase: 2500, horaExtra: 1000, gatoBase: 0, gatoExtra: 1500, bebida: 1200, snack: 800, imprimir: 150 },
-        anuncios: { activo: false, modo: 'permanente', titulo: 'Hourtz', url: 'http://184.197.72.83/' },
+        anuncios: { activo: false, modo: 'permanente', titulo: 'OURS', url: 'http://184.197.72.83/' },
+        imagenesAnuncio: [
+            '0_imagenes/anuncio_vertical.jpg',
+            '0_imagenes/anuncio_2.jpg',
+            '0_imagenes/anuncio_3.jpg',
+            '0_imagenes/anuncio_4.jpg',
+            '0_imagenes/anuncio_5.jpg',
+            '0_imagenes/anuncio_6.jpg'
+        ],
+        indiceImagenAnuncio: 0,
         popoutsActivos: [],
         siguienteIdPopout: 1,
         intervaloPopout: null,
@@ -63,6 +72,13 @@ document.addEventListener('alpine:init', () => {
                     }
                 } catch {}
             }, 6000);
+
+            // Rotar entre las 6 imágenes de publicidad fija cada 5 segundos
+            setInterval(() => {
+                if (this.anuncios.activo && this.anuncios.modo === 'permanente' && this.imagenesAnuncio.length > 0) {
+                    this.indiceImagenAnuncio = (this.indiceImagenAnuncio + 1) % this.imagenesAnuncio.length;
+                }
+            }, 5000);
         },
 
         t(key) {
@@ -160,8 +176,11 @@ document.addEventListener('alpine:init', () => {
             // Rotación sutil aleatoria (-4deg a +4deg) para aspecto de ventana sobrepuesta
             const randomRot = (Math.random() * 8 - 4).toFixed(1);
 
+            const imgElegida = this.imagenesAnuncio[Math.floor(Math.random() * this.imagenesAnuncio.length)] || '0_imagenes/anuncio_vertical.jpg';
+
             const nuevoPopout = {
                 id: this.siguienteIdPopout++,
+                img: imgElegida,
                 top: `${randomTop}px`,
                 left: `${randomLeft}px`,
                 rot: `${randomRot}deg`,
