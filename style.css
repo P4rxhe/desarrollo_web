@@ -2098,7 +2098,7 @@ body.layout-panel .cyber-footer-tab {
 
 .cyber-cat-bubble {
     position: absolute;
-    bottom: 148px;
+    bottom: 168px;
     background: rgba(15, 23, 42, 0.94);
     color: #86efac;
     border: 1px solid rgba(34, 197, 94, 0.6);
@@ -2199,7 +2199,7 @@ body.layout-panel .cyber-footer-tab {
         height: 124px;
     }
     .cyber-cat-bubble {
-        bottom: 116px;
+        bottom: 134px;
     }
     .cyber-cat-zzz {
         bottom: 84px;
