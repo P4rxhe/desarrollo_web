@@ -3,6 +3,7 @@
 /* ========================================================================== */
 document.addEventListener('alpine:init', () => {
     Alpine.data('clienteApp', () => ({
+        ...window.CyberPerfilMixin(),
         vista: 'menu',
         tituloRuta: '',
         lang: window.CyberAuth.getLang(),
@@ -13,8 +14,8 @@ document.addEventListener('alpine:init', () => {
         errorCarga: '',
 
         inicialPerfil: 'C',
-        datosPerfil: { id: '', nombre: '', nickname: '', correo: '', rol: 'cliente', fechaNacimiento: '', idioma: 'es' },
-        configForm: { nombre: '', nickname: '', idioma: 'es', fechaNacimiento: '', passwordActual: '', passwordNueva: '' },
+        datosPerfil: { id: '', nombre: '', nickname: '', correo: '', rol: 'cliente', fechaNacimiento: '', idioma: 'es', fotoPerfil: '' },
+        configForm: { nombre: '', nickname: '', idioma: 'es', fechaNacimiento: '', fotoPerfil: '', passwordActual: '', passwordNueva: '' },
         guardandoPerfil: false,
         errorPerfil: '',
 
@@ -44,9 +45,14 @@ document.addEventListener('alpine:init', () => {
             setInterval(async () => {
                 try {
                     const res = await window.apiFetch('/api/precios', { skipAuthRedirect: true });
-                    if (res.ok && res.data && res.data.anuncios) {
-                        this.anuncios = { ...this.anuncios, ...res.data.anuncios };
-                        this.gestionarCicloAnuncios();
+                    if (res.ok && res.data) {
+                        if (res.data.anuncios) {
+                            this.anuncios = { ...this.anuncios, ...res.data.anuncios };
+                            this.gestionarCicloAnuncios();
+                        }
+                        if (res.data.mascota) {
+                            window.CyberCatMascot.setEnabled(res.data.mascota.activo);
+                        }
                     }
                 } catch {}
             }, 6000);
@@ -89,6 +95,7 @@ document.addEventListener('alpine:init', () => {
                         this.anuncios = { ...this.anuncios, ...resPrecios.data.anuncios };
                         this.gestionarCicloAnuncios();
                     }
+                    window.CyberCatMascot.setEnabled(resPrecios.data.mascota ? resPrecios.data.mascota.activo : true);
                 }
                 if (resPCs.ok && Array.isArray(resPCs.data)) this.listaPCs = resPCs.data;
                 if (resReservas.ok && Array.isArray(resReservas.data)) this.misReservas = resReservas.data;
@@ -253,9 +260,11 @@ document.addEventListener('alpine:init', () => {
                 nickname: this.datosPerfil.nickname || '',
                 idioma: this.lang,
                 fechaNacimiento: this.datosPerfil.fechaNacimiento || '',
+                fotoPerfil: this.datosPerfil.fotoPerfil || '',
                 passwordActual: '',
                 passwordNueva: ''
             };
+            this.inicializarAvatarModal();
             this.modalPerfil = true;
         },
 
@@ -279,7 +288,8 @@ document.addEventListener('alpine:init', () => {
                     nombre: this.configForm.nombre.trim(),
                     nickname: this.configForm.nickname.trim(),
                     idioma: this.configForm.idioma,
-                    fechaNacimiento: this.configForm.fechaNacimiento
+                    fechaNacimiento: this.configForm.fechaNacimiento,
+                    fotoPerfil: this.configForm.fotoPerfil || ''
                 };
                 if (this.configForm.passwordNueva) {
                     payload.passwordActual = this.configForm.passwordActual;

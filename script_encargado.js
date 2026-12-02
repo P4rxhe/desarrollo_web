@@ -3,6 +3,7 @@
 /* ========================================================================== */
 document.addEventListener('alpine:init', () => {
     Alpine.data('encargadoApp', () => ({
+        ...window.CyberPerfilMixin(),
         vista: 'menu',
         tituloRuta: '',
         lang: window.CyberAuth.getLang(),
@@ -13,8 +14,8 @@ document.addEventListener('alpine:init', () => {
         errorCarga: '',
 
         inicialPerfil: 'E',
-        datosPerfil: { id: '', nombre: '', nickname: '', correo: '', rol: 'encargado', idioma: 'es' },
-        configForm: { nombre: '', nickname: '', idioma: 'es', passwordActual: '', passwordNueva: '' },
+        datosPerfil: { id: '', nombre: '', nickname: '', correo: '', rol: 'encargado', idioma: 'es', fotoPerfil: '' },
+        configForm: { nombre: '', nickname: '', idioma: 'es', fotoPerfil: '', passwordActual: '', passwordNueva: '' },
         guardandoPerfil: false,
         errorPerfil: '',
 
@@ -36,6 +37,15 @@ document.addEventListener('alpine:init', () => {
 
             this.aplicarPerfilLocal(usuarioLocal);
             await this.cargarDatosDesdeAPI();
+
+            setInterval(async () => {
+                try {
+                    const res = await window.apiFetch('/api/precios', { skipAuthRedirect: true });
+                    if (res.ok && res.data && res.data.mascota) {
+                        window.CyberCatMascot.setEnabled(res.data.mascota.activo);
+                    }
+                } catch {}
+            }, 8000);
         },
 
         t(key) {
@@ -69,7 +79,10 @@ document.addEventListener('alpine:init', () => {
                 }
                 if (resGatos.ok && Array.isArray(resGatos.data)) this.estadoGatos = resGatos.data;
                 if (resPCs.ok && Array.isArray(resPCs.data)) this.estadoPCs = resPCs.data;
-                if (resPrecios.ok && resPrecios.data) this.precios = resPrecios.data.tarifas || resPrecios.data;
+                if (resPrecios.ok && resPrecios.data) {
+                    this.precios = resPrecios.data.tarifas || resPrecios.data;
+                    window.CyberCatMascot.setEnabled(resPrecios.data.mascota ? resPrecios.data.mascota.activo : true);
+                }
                 if (resReservas.ok && Array.isArray(resReservas.data)) this.agenda = resReservas.data;
                 if (resCierres.ok && Array.isArray(resCierres.data)) this.historialCierres = resCierres.data;
                 if (resSesiones.ok && Array.isArray(resSesiones.data)) this.registroClientes = resSesiones.data;
@@ -100,9 +113,11 @@ document.addEventListener('alpine:init', () => {
                 nombre: this.datosPerfil.nombre || '',
                 nickname: this.datosPerfil.nickname || '',
                 idioma: this.lang,
+                fotoPerfil: this.datosPerfil.fotoPerfil || '',
                 passwordActual: '',
                 passwordNueva: ''
             };
+            this.inicializarAvatarModal();
             this.modalPerfil = true;
         },
         cambiarIdiomaVivo(nuevo) {
@@ -122,7 +137,8 @@ document.addEventListener('alpine:init', () => {
                 const payload = {
                     nombre: this.configForm.nombre.trim(),
                     nickname: this.configForm.nickname.trim(),
-                    idioma: this.configForm.idioma
+                    idioma: this.configForm.idioma,
+                    fotoPerfil: this.configForm.fotoPerfil || ''
                 };
                 if (this.configForm.passwordNueva) {
                     payload.passwordActual = this.configForm.passwordActual;

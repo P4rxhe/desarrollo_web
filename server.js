@@ -20,7 +20,7 @@ if (!MONGO_URI || !JWT_SECRET) {
 }
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
 
 // Bloquear acceso HTTP público a archivos sensibles, servidor, env y archivos JSON crudos
 app.use((req, res, next) => {
@@ -100,6 +100,7 @@ function sanitizarUsuario(doc, rolOverride) {
     idioma: ['en', 'he'].includes(doc.idioma) ? doc.idioma : 'es',
     fechaNacimiento: doc.fechaNacimiento || '',
     turno: doc.turno || '',
+    fotoPerfil: doc.fotoPerfil || '',
     activo: doc.activo !== false,
     fechaRegistro: doc.fechaRegistro || null
   };
@@ -338,7 +339,7 @@ app.get('/api/perfil', autenticarJWT, async (req, res) => {
 
 app.put('/api/perfil', autenticarJWT, async (req, res) => {
   try {
-    const { nombre, nickname, idioma, fechaNacimiento, passwordActual, passwordNueva } = req.body;
+    const { nombre, nickname, idioma, fechaNacimiento, fotoPerfil, passwordActual, passwordNueva } = req.body;
     const updates = {};
 
     if (nombre !== undefined) {
@@ -369,6 +370,17 @@ app.put('/api/perfil', autenticarJWT, async (req, res) => {
         return res.status(400).json({ mensaje: 'La fecha de nacimiento no puede ser futura.' });
       }
       updates.fechaNacimiento = fn;
+    }
+
+    if (fotoPerfil !== undefined) {
+      const fp = String(fotoPerfil || '').trim();
+      if (fp === '') {
+        updates.fotoPerfil = '';
+      } else if (/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(fp) && fp.length <= 800000) {
+        updates.fotoPerfil = fp;
+      } else {
+        return res.status(400).json({ mensaje: 'La imagen de perfil debe ser PNG, JPG o WEBP válida (máx. 600 KB).' });
+      }
     }
 
     if (passwordNueva !== undefined && String(passwordNueva).trim() !== '') {
@@ -766,7 +778,18 @@ app.delete('/api/pcs/:id', autenticarJWT, requerirRol('admin'), async (req, res)
 app.get('/api/precios', autenticarJWT, async (req, res) => {
   try {
     const doc = await db.collection('precios').findOne({});
-    return res.json(doc || { tarifas: await obtenerTarifasActuales(), catalogo: [], anuncios: { activo: false, modo: 'permanente', titulo: 'Hourtz', url: 'http://184.197.72.83/' } });
+    if (!doc) {
+      return res.json({
+        tarifas: await obtenerTarifasActuales(),
+        catalogo: [],
+        anuncios: { activo: false, modo: 'permanente', titulo: 'Hourtz', url: 'http://184.197.72.83/' },
+        mascota: { activo: true }
+      });
+    }
+    return res.json({
+      ...doc,
+      mascota: doc.mascota || { activo: true }
+    });
   } catch (err) {
     return res.status(500).json({ mensaje: 'Error al consultar precios.' });
   }
@@ -806,12 +829,22 @@ async function actualizarPreciosHandler(req, res) {
       };
     }
 
+    if (req.body.mascota !== undefined) {
+      const m = req.body.mascota || {};
+      updates.mascota = {
+        activo: Boolean(m.activo),
+        actualizadoPor: req.user.correo,
+        fechaActualizacion: new Date()
+      };
+    }
+
     const existente = await db.collection('precios').findOne({});
     if (existente) {
       const mergedTarifas = updates.tarifas ? { ...(existente.tarifas || {}), ...updates.tarifas } : existente.tarifas;
       const setObj = {};
       if (mergedTarifas) setObj.tarifas = mergedTarifas;
       if (updates.anuncios) setObj.anuncios = updates.anuncios;
+      if (updates.mascota) setObj.mascota = updates.mascota;
       await db.collection('precios').updateOne({ _id: existente._id }, { $set: setObj });
     } else {
       await db.collection('precios').updateOne({}, { $set: updates }, { upsert: true });
@@ -821,7 +854,8 @@ async function actualizarPreciosHandler(req, res) {
     return res.json({
       mensaje: 'Configuración actualizada correctamente.',
       tarifas: docActualizado.tarifas,
-      anuncios: docActualizado.anuncios
+      anuncios: docActualizado.anuncios,
+      mascota: docActualizado.mascota || { activo: true }
     });
   } catch (error) {
     return res.status(500).json({ mensaje: 'Error al actualizar precios y configuración: ' + error.message });

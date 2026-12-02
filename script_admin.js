@@ -3,6 +3,7 @@
 /* ========================================================================== */
 document.addEventListener('alpine:init', () => {
     Alpine.data('adminApp', () => ({
+        ...window.CyberPerfilMixin(),
         vista: 'menu',
         tituloRuta: '',
         lang: window.CyberAuth.getLang(),
@@ -13,8 +14,8 @@ document.addEventListener('alpine:init', () => {
         errorCarga: '',
 
         inicialPerfil: 'A',
-        datosPerfil: { id: '', nombre: '', nickname: '', correo: '', rol: 'admin', isAdminCero: false, idioma: 'es' },
-        configForm: { nombre: '', nickname: '', idioma: 'es', passwordActual: '', passwordNueva: '' },
+        datosPerfil: { id: '', nombre: '', nickname: '', correo: '', rol: 'admin', isAdminCero: false, idioma: 'es', fotoPerfil: '' },
+        configForm: { nombre: '', nickname: '', idioma: 'es', fotoPerfil: '', passwordActual: '', passwordNueva: '' },
         guardandoPerfil: false,
         errorPerfil: '',
 
@@ -25,6 +26,7 @@ document.addEventListener('alpine:init', () => {
         inventarioPCs: [],
         precios: { horaBase: 2500, horaExtra: 1000, gatoBase: 0, gatoExtra: 1500, bebida: 1200, snack: 800, imprimir: 150 },
         anuncios: { activo: false, modo: 'permanente', titulo: 'Hourtz', url: 'http://184.197.72.83/' },
+        mascota: { activo: true },
         cuentasSistema: [],
         inventarioGatos: [],
 
@@ -77,6 +79,10 @@ document.addEventListener('alpine:init', () => {
                     if (resPrecios.data.anuncios) {
                         this.anuncios = { ...this.anuncios, ...resPrecios.data.anuncios };
                     }
+                    if (resPrecios.data.mascota) {
+                        this.mascota = { ...this.mascota, ...resPrecios.data.mascota };
+                    }
+                    window.CyberCatMascot.setEnabled(this.mascota.activo);
                 }
                 if (resCuentas.ok && Array.isArray(resCuentas.data)) this.cuentasSistema = resCuentas.data;
                 if (resGatos.ok && Array.isArray(resGatos.data)) this.inventarioGatos = resGatos.data;
@@ -137,9 +143,11 @@ document.addEventListener('alpine:init', () => {
                 nombre: this.datosPerfil.nombre || '',
                 nickname: this.datosPerfil.nickname || '',
                 idioma: this.lang,
+                fotoPerfil: this.datosPerfil.fotoPerfil || '',
                 passwordActual: '',
                 passwordNueva: ''
             };
+            this.inicializarAvatarModal();
             this.modalPerfil = true;
         },
         cambiarIdiomaVivo(nuevo) {
@@ -159,7 +167,8 @@ document.addEventListener('alpine:init', () => {
                 const payload = {
                     nombre: this.configForm.nombre.trim(),
                     nickname: this.configForm.nickname.trim(),
-                    idioma: this.configForm.idioma
+                    idioma: this.configForm.idioma,
+                    fotoPerfil: this.configForm.fotoPerfil || ''
                 };
                 if (this.configForm.passwordNueva) {
                     payload.passwordActual = this.configForm.passwordActual;
@@ -247,12 +256,15 @@ document.addEventListener('alpine:init', () => {
                     method: 'POST',
                     body: JSON.stringify({
                         tarifas: this.precios,
-                        anuncios: this.anuncios
+                        anuncios: this.anuncios,
+                        mascota: this.mascota
                     })
                 });
                 if (ok) {
                     if (data.anuncios) this.anuncios = { ...this.anuncios, ...data.anuncios };
-                    window.CyberToast.show(data.mensaje || 'Precios y anuncios guardados correctamente.', 'success');
+                    if (data.mascota) this.mascota = { ...this.mascota, ...data.mascota };
+                    window.CyberCatMascot.setEnabled(this.mascota.activo);
+                    window.CyberToast.show(data.mensaje || 'Precios y configuración guardados correctamente.', 'success');
                 } else {
                     window.CyberToast.show(data.mensaje || 'Error al guardar.', 'error');
                 }

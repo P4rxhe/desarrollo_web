@@ -48,8 +48,10 @@ body {
 /* ========================================================================== */
 body.pagina-login {
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    justify-content: space-between;
     align-items: center;
+    min-height: 100vh;
     background-image:
         radial-gradient(circle at 20% 20%, rgba(75, 63, 114, 0.45), transparent 55%),
         radial-gradient(circle at 80% 80%, rgba(52, 152, 219, 0.32), transparent 55%),
@@ -58,11 +60,17 @@ body.pagina-login {
     background-size: cover;
     background-position: center;
     background-attachment: fixed;
-    padding: 20px;
+    padding: 20px 20px 0;
+}
+
+body.pagina-login .contenedor-principal {
+    margin: auto 0;
 }
 
 body.layout-panel {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
     color: #f8fafc;
     overflow-x: hidden;
 }
@@ -505,6 +513,16 @@ button:disabled {
     display: flex;
     align-items: center;
     justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+}
+
+.avatar-circulo .avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .perfil-nombre-nav {
@@ -1802,4 +1820,260 @@ button:disabled {
     .caja-interfaz { padding: 24px 18px; }
     .folleto-cumpleanos { padding: 18px; }
     .folleto-porcentaje { font-size: 32px; }
+    .cyber-footer-tab { flex-direction: column; text-align: center; gap: 10px; }
+}
+
+/* ========================================================================== */
+/* EDITOR CIRCULAR DE FOTO DE PERFIL                                          */
+/* ========================================================================== */
+.avatar-editor-box {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px;
+    margin-bottom: 14px;
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px dashed rgba(148, 163, 184, 0.45);
+    transition: border-color 0.2s, background 0.2s;
+}
+
+.avatar-editor-box.drag-over {
+    border-color: #38bdf8;
+    background: rgba(56, 189, 248, 0.12);
+}
+
+.avatar-preview-wrap {
+    position: relative;
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #6366f1, #a855f7);
+    color: #ffffff;
+    font-size: 32px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    user-select: none;
+}
+
+.avatar-preview-wrap.arrastrable {
+    cursor: grab;
+}
+
+.avatar-preview-wrap.arrastrable:active {
+    cursor: grabbing;
+}
+
+.avatar-preview-wrap img,
+.avatar-preview-wrap canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.avatar-editor-controles {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.avatar-editor-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.avatar-editor-acciones button {
+    width: auto;
+    margin: 0;
+    padding: 6px 10px;
+    font-size: 12px;
+}
+
+.avatar-zoom-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: #cbd5e1;
+}
+
+.avatar-zoom-row input[type="range"] {
+    flex: 1;
+    margin: 0;
+    padding: 0;
+    accent-color: #38bdf8;
+}
+
+/* ========================================================================== */
+/* LENGÜETA / FOOTER INFERIOR DE CREADORES                                    */
+/* ========================================================================== */
+.cyber-footer {
+    width: 100%;
+    margin-top: auto;
+    padding: 28px 16px 18px;
+    display: flex;
+    justify-content: center;
+    position: relative;
+    z-index: 20;
+}
+
+.cyber-footer-tab {
+    width: 100%;
+    max-width: 1140px;
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 18px;
+    padding: 14px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    color: #e2e8f0;
+    font-size: 12.5px;
+}
+
+.cyber-footer-brand {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    max-width: 420px;
+}
+
+.cyber-footer-logo {
+    font-weight: 800;
+    font-size: 14px;
+    color: #f8fafc;
+}
+
+.cyber-footer-desc {
+    color: #94a3b8;
+    font-size: 11.5px;
+    line-height: 1.4;
+}
+
+.cyber-footer-creators {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.cyber-footer-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #38bdf8;
+    font-weight: 700;
+}
+
+.cyber-footer-names {
+    font-weight: 600;
+    color: #f8fafc;
+}
+
+.cyber-footer-btn {
+    width: auto;
+    margin: 0;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #e0f2fe;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.2s;
+    white-space: nowrap;
+}
+
+.cyber-footer-btn:hover {
+    background: rgba(56, 189, 248, 0.28);
+    transform: translateY(-1px);
+}
+
+/* ========================================================================== */
+/* MASCOTA GATO PIXEL ART INTERACTIVA                                         */
+/* ========================================================================== */
+.cyber-cat-mascot {
+    position: fixed;
+    bottom: 6px;
+    left: 0;
+    z-index: 900;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+    will-change: transform;
+}
+
+.cyber-cat-canvas {
+    width: 64px;
+    height: 64px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+}
+
+.cyber-cat-bubble {
+    position: absolute;
+    bottom: 66px;
+    background: rgba(15, 23, 42, 0.94);
+    color: #fef3c7;
+    border: 1px solid rgba(245, 158, 11, 0.6);
+    border-radius: 10px;
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    animation: catBubblePop 0.25s ease-out;
+}
+
+.cyber-cat-zzz {
+    position: absolute;
+    bottom: 58px;
+    right: 4px;
+    display: flex;
+    gap: 2px;
+    font-family: var(--fuente-mono);
+    font-weight: 800;
+    color: #93c5fd;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+    pointer-events: none;
+}
+
+.cyber-cat-zzz span:nth-child(1) { font-size: 11px; animation: catZzzFloat 1.8s infinite 0s; }
+.cyber-cat-zzz span:nth-child(2) { font-size: 13px; animation: catZzzFloat 1.8s infinite 0.4s; }
+.cyber-cat-zzz span:nth-child(3) { font-size: 15px; animation: catZzzFloat 1.8s infinite 0.8s; }
+
+.cyber-cat-mascot.cat-hop .cyber-cat-canvas {
+    animation: catHop 0.35s ease-out;
+}
+
+@keyframes catZzzFloat {
+    0%, 100% { transform: translateY(0); opacity: 0.4; }
+    50% { transform: translateY(-7px); opacity: 1; }
+}
+
+@keyframes catHop {
+    0% { transform: translateY(0); }
+    45% { transform: translateY(-14px); }
+    100% { transform: translateY(0); }
+}
+
+@keyframes catBubblePop {
+    0% { transform: scale(0.75); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
 }

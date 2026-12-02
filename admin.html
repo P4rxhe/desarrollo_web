@@ -37,7 +37,10 @@
 
             <div class="perfil-contenedor" @click.outside="menuPerfil = false">
                 <button type="button" class="btn-perfil-chip" @click="menuPerfil = !menuPerfil" title="Perfil y Configuraciones">
-                    <span class="avatar-circulo" x-text="inicialPerfil"></span>
+                    <span class="avatar-circulo">
+                        <img x-show="datosPerfil.fotoPerfil" :src="datosPerfil.fotoPerfil" alt="Avatar" class="avatar-img">
+                        <span x-show="!datosPerfil.fotoPerfil" x-text="inicialPerfil"></span>
+                    </span>
                     <span class="perfil-nombre-nav" x-text="datosPerfil.nickname || datosPerfil.nombre"></span>
                     <span style="font-size: 11px;">▾</span>
                 </button>
@@ -183,6 +186,20 @@
                             </div>
                         </div>
                         <small style="color: #94a3b8; font-size: 11px;">Afecta a todos los clientes en tiempo real.</small>
+                    </div>
+
+                    <!-- Configuración Global de Mascota Gato Pixel Art -->
+                    <div style="background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; grid-column: 1 / -1;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                            <label style="color: #fbbf24; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px;">
+                                <span>🐾 Mascota Gato Pixel Art (Global):</span>
+                                <span class="pill" :class="mascota.activo ? 'pill-verde' : 'pill-ambar'" x-text="mascota.activo ? 'Activado' : 'Desactivado'"></span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #cbd5e1; cursor: pointer; margin: 0;">
+                                <input type="checkbox" x-model="mascota.activo" style="width: auto; margin: 0;"> Habilitar para todos (Cliente, Encargado y Admin)
+                            </label>
+                        </div>
+                        <small style="color: #94a3b8; font-size: 11px; margin-top: 6px;">El gatito camina por el borde inferior, duerme (Zzz) y reacciona al hacerle clic.</small>
                     </div>
                 </div>
                 <div class="espacio-botones"><button type="submit" class="btn-exito">Guardar Cambios</button></div>
@@ -378,13 +395,34 @@
         </div>
     </div>
 
-    <div class="modal-perfil" x-show="modalPerfil" style="display: none;">
-        <div class="modal-perfil-contenido" @click.outside="modalPerfil = false">
+    <div class="modal-perfil" x-show="modalPerfil" style="display: none;" @mousemove.window="moverArrastreAvatar($event)" @mouseup.window="terminarArrastreAvatar()" @touchmove.window="moverArrastreAvatar($event)" @touchend.window="terminarArrastreAvatar()">
+        <div class="modal-perfil-contenido" @click.outside="modalPerfil = false" @paste="pegarFoto($event)">
             <h3>
                 <span>⚙️ <span x-text="t('profileTitle')"></span></span>
                 <span class="pill" :class="datosPerfil.isAdminCero ? 'pill-ambar' : 'pill-morado'" x-text="datosPerfil.id"></span>
             </h3>
             <form @submit.prevent="guardarConfiguraciones">
+                <div class="avatar-editor-box" :class="{ 'drag-over': avatarEditor.dragOver }" @dragover.prevent="avatarEditor.dragOver = true" @dragleave.prevent="avatarEditor.dragOver = false" @drop.prevent="soltarArchivoFoto($event)">
+                    <div class="avatar-preview-wrap" :class="{ arrastrable: avatarEditor.editando }" @mousedown.prevent="iniciarArrastreAvatar($event)" @touchstart.prevent="iniciarArrastreAvatar($event)">
+                        <canvas x-show="avatarEditor.editando" x-ref="avatarCanvas" width="180" height="180"></canvas>
+                        <img x-show="!avatarEditor.editando && configForm.fotoPerfil" :src="configForm.fotoPerfil" alt="Avatar">
+                        <span x-show="!avatarEditor.editando && !configForm.fotoPerfil" x-text="inicialPerfil"></span>
+                    </div>
+                    <div class="avatar-editor-controles">
+                        <span style="font-size: 12px; font-weight: 700; color: #f8fafc;">Foto de Perfil</span>
+                        <span style="font-size: 11px; color: #94a3b8;">Sube una imagen, arrástrala aquí o pégala (Ctrl+V).</span>
+                        <input type="file" accept="image/*" x-ref="inputFotoPerfil" style="display: none;" @change="seleccionarArchivoFoto($event)">
+                        <div class="avatar-editor-acciones">
+                            <button type="button" class="btn-secundario" @click="$refs.inputFotoPerfil.click()">📁 Subir imagen</button>
+                            <button type="button" class="btn-peligro" x-show="configForm.fotoPerfil" @click="quitarFotoPerfil()">🗑️ Quitar</button>
+                        </div>
+                        <div class="avatar-zoom-row" x-show="avatarEditor.editando">
+                            <span>Zoom</span>
+                            <input type="range" min="1" max="3" step="0.05" x-model.number="avatarEditor.zoom" @input="actualizarRecorteFoto()">
+                            <span style="font-size: 10px; color: #38bdf8;">Arrastra para ajustar</span>
+                        </div>
+                    </div>
+                </div>
                 <label x-text="t('languageLabel')"></label>
                 <div class="lang-pill-group" style="width: 100%; justify-content: center; margin-bottom: 6px;">
                     <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'es' }" @click="cambiarIdiomaVivo('es')">🇪🇸 Español</button>

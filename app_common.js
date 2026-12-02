@@ -507,3 +507,533 @@ window.CyberI18n = {
         return (this.dict[l] && this.dict[l][key]) || this.dict.es[key] || key;
     }
 };
+
+// =============================================================================
+// 5. EDITOR / RECORTADOR CIRCULAR DE FOTO DE PERFIL
+// =============================================================================
+window.CyberAvatarCropper = {
+    img: null,
+    dragging: false,
+    startX: 0,
+    startY: 0,
+    baseOffsetX: 0,
+    baseOffsetY: 0,
+
+    cargarArchivo(file, zoom, offsetX, offsetY, canvasEl, onResult) {
+        if (!file || !file.type || !file.type.startsWith('image/')) {
+            window.CyberToast.show('Selecciona o pega una imagen válida (PNG, JPG o WEBP).', 'error');
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+                this.img = img;
+                const dataUrl = this.renderizar(canvasEl, zoom || 1, offsetX || 0, offsetY || 0);
+                if (onResult) onResult(dataUrl);
+            };
+            img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+    },
+
+    renderizar(canvasEl, zoom = 1, offsetX = 0, offsetY = 0) {
+        if (!this.img) return '';
+        const size = 200;
+        const off = document.createElement('canvas');
+        off.width = size;
+        off.height = size;
+        const octx = off.getContext('2d');
+
+        const baseScale = Math.max(size / this.img.width, size / this.img.height);
+        const scale = baseScale * Number(zoom || 1);
+        const drawW = this.img.width * scale;
+        const drawH = this.img.height * scale;
+        const dx = (size - drawW) / 2 + Number(offsetX || 0);
+        const dy = (size - drawH) / 2 + Number(offsetY || 0);
+
+        octx.fillStyle = '#0f172a';
+        octx.fillRect(0, 0, size, size);
+        octx.drawImage(this.img, dx, dy, drawW, drawH);
+
+        if (canvasEl) {
+            const ctx = canvasEl.getContext('2d');
+            const cw = canvasEl.width;
+            const ch = canvasEl.height;
+            ctx.clearRect(0, 0, cw, ch);
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cw / 2, ch / 2, cw / 2, 0, Math.PI * 2);
+            ctx.closePath();
+            ctx.clip();
+            ctx.drawImage(off, 0, 0, cw, ch);
+            ctx.restore();
+        }
+
+        return off.toDataURL('image/jpeg', 0.85);
+    },
+
+    limpiar(canvasEl) {
+        this.img = null;
+        if (canvasEl) {
+            const ctx = canvasEl.getContext('2d');
+            ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+        }
+    }
+};
+
+window.CyberPerfilMixin = () => ({
+    avatarEditor: {
+        zoom: 1,
+        offsetX: 0,
+        offsetY: 0,
+        editando: false,
+        dragOver: false,
+        dragging: false,
+        startX: 0,
+        startY: 0,
+        baseX: 0,
+        baseY: 0
+    },
+    inicializarAvatarModal() {
+        this.avatarEditor = {
+            zoom: 1,
+            offsetX: 0,
+            offsetY: 0,
+            editando: false,
+            dragOver: false,
+            dragging: false,
+            startX: 0,
+            startY: 0,
+            baseX: 0,
+            baseY: 0
+        };
+        window.CyberAvatarCropper.limpiar(this.$refs && this.$refs.avatarCanvas);
+    },
+    cargarFotoFile(file) {
+        if (!file) return;
+        this.avatarEditor.zoom = 1;
+        this.avatarEditor.offsetX = 0;
+        this.avatarEditor.offsetY = 0;
+        this.avatarEditor.editando = true;
+        this.$nextTick(() => {
+            const canvas = this.$refs && this.$refs.avatarCanvas;
+            window.CyberAvatarCropper.cargarArchivo(file, 1, 0, 0, canvas, (dataUrl) => {
+                this.configForm.fotoPerfil = dataUrl;
+            });
+        });
+    },
+    seleccionarArchivoFoto(event) {
+        const file = event.target.files && event.target.files[0];
+        this.cargarFotoFile(file);
+        event.target.value = '';
+    },
+    soltarArchivoFoto(event) {
+        this.avatarEditor.dragOver = false;
+        const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+        this.cargarFotoFile(file);
+    },
+    pegarFoto(event) {
+        const items = event.clipboardData && event.clipboardData.items;
+        if (!items) return;
+        for (const item of items) {
+            if (item.type && item.type.startsWith('image/')) {
+                const file = item.getAsFile();
+                if (file) {
+                    event.preventDefault();
+                    this.cargarFotoFile(file);
+                    break;
+                }
+            }
+        }
+    },
+    actualizarRecorteFoto() {
+        if (!this.avatarEditor.editando) return;
+        const canvas = this.$refs && this.$refs.avatarCanvas;
+        const dataUrl = window.CyberAvatarCropper.renderizar(
+            canvas,
+            this.avatarEditor.zoom,
+            this.avatarEditor.offsetX,
+            this.avatarEditor.offsetY
+        );
+        if (dataUrl) this.configForm.fotoPerfil = dataUrl;
+    },
+    iniciarArrastreAvatar(event) {
+        if (!this.avatarEditor.editando) return;
+        const pt = event.touches ? event.touches[0] : event;
+        this.avatarEditor.dragging = true;
+        this.avatarEditor.startX = pt.clientX;
+        this.avatarEditor.startY = pt.clientY;
+        this.avatarEditor.baseX = this.avatarEditor.offsetX;
+        this.avatarEditor.baseY = this.avatarEditor.offsetY;
+    },
+    moverArrastreAvatar(event) {
+        if (!this.avatarEditor.dragging) return;
+        const pt = event.touches ? event.touches[0] : event;
+        const dx = (pt.clientX - this.avatarEditor.startX) * 2;
+        const dy = (pt.clientY - this.avatarEditor.startY) * 2;
+        this.avatarEditor.offsetX = Math.max(-120, Math.min(120, this.avatarEditor.baseX + dx));
+        this.avatarEditor.offsetY = Math.max(-120, Math.min(120, this.avatarEditor.baseY + dy));
+        this.actualizarRecorteFoto();
+    },
+    terminarArrastreAvatar() {
+        this.avatarEditor.dragging = false;
+    },
+    quitarFotoPerfil() {
+        this.configForm.fotoPerfil = '';
+        this.inicializarAvatarModal();
+    }
+});
+
+// =============================================================================
+// 6. LENGÜETA / FOOTER DE CREADORES Y CONTACTO
+// =============================================================================
+window.CyberFooter = {
+    init() {
+        if (document.querySelector('.cyber-footer')) return;
+        const footer = document.createElement('footer');
+        footer.className = 'cyber-footer';
+        footer.innerHTML = `
+            <div class="cyber-footer-tab">
+                <div class="cyber-footer-brand">
+                    <span class="cyber-footer-logo">🐾 CyberCaté</span>
+                    <span class="cyber-footer-desc">Plataforma integral de administración para cybercafé felino: gestión de equipos, reservas, turnos y acompañantes.</span>
+                </div>
+                <div class="cyber-footer-creators">
+                    <span class="cyber-footer-label">Creadores de la página:</span>
+                    <span class="cyber-footer-names">Vicente Valenzuela · Felipe Muñoz · Martín Aguilera</span>
+                </div>
+                <div class="cyber-footer-contact">
+                    <button type="button" class="cyber-footer-btn" id="btn-footer-contacto">✉️ Contáctanos</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(footer);
+
+        const btn = document.getElementById('btn-footer-contacto');
+        if (btn) {
+            btn.addEventListener('click', async () => {
+                const correo = 'contacto@cybercate.cl';
+                try {
+                    await navigator.clipboard.writeText(correo);
+                    window.CyberToast.show(`Correo de contacto copiado: ${correo}`, 'info');
+                } catch {
+                    window.CyberToast.show(`Contáctanos en: ${correo}`, 'info');
+                }
+            });
+        }
+    }
+};
+
+// =============================================================================
+// 7. MASCOTA GATO PIXEL ART INTERACTIVA (FONDO / BORDE INFERIOR)
+// =============================================================================
+window.CyberCatMascot = {
+    enabled: false,
+    initialized: false,
+    container: null,
+    canvas: null,
+    bubble: null,
+    zzzEl: null,
+    x: 40,
+    dir: 1, // 1 = derecha, -1 = izquierda
+    state: 'walk', // 'walk' | 'sit' | 'sleep' | 'meow'
+    frame: 0,
+    stateTimer: 0,
+    rafId: null,
+    lastTick: 0,
+    audioCtx: null,
+
+    // Sprites 16x16 en pixel art (o=negro, n=naranjo, c=crema, p=rosado, b=blanco, e=ojos)
+    palette: {
+        o: '#1e1b2e',
+        n: '#f59e0b',
+        d: '#d97706',
+        c: '#fef3c7',
+        p: '#f472b6',
+        w: '#ffffff',
+        e: '#0f172a'
+    },
+    sprites: {
+        walk1: [
+            '................',
+            '..oo........oo..',
+            '.onno......onno.',
+            '.onpnooooooonpno',
+            '.onnnnnnnnnnnnno',
+            '.onwenooonneweno',
+            '.onnnnpnnnpnnnno',
+            '..onnnccccnnno..',
+            '..oonnnnnnnnoo..',
+            '.onnnnnnnnnnno..',
+            'oonnnnnnnnnnnno.',
+            'on.onnnnnnnnno..',
+            '...onno..onno...',
+            '...ono....ono...',
+            '...oo......oo...',
+            '................'
+        ],
+        walk2: [
+            '................',
+            '..oo........oo..',
+            '.onno......onno.',
+            '.onpnooooooonpno',
+            '.onnnnnnnnnnnnno',
+            '.onwenooonneweno',
+            '.onnnnpnnnpnnnno',
+            '..onnnccccnnno..',
+            '.oonnnnnnnnnnoo.',
+            'onnnnnnnnnnnnno.',
+            'o..onnnnnnnnno..',
+            '...onnnnnnnnno..',
+            '....onno.onno...',
+            '....ono...ono...',
+            '....oo.....oo...',
+            '................'
+        ],
+        sit: [
+            '................',
+            '...oo......oo...',
+            '..onno....onno..',
+            '..onpnooooonpno.',
+            '..onnnnnnnnnnno.',
+            '..onwenooonweo..',
+            '..onnnnpnpnnnno.',
+            '...onnncccnno...',
+            '...oonnnnnnoo...',
+            '..onnnnnnnnnno..',
+            '..onnnccccnnno..',
+            '..onnnccccnnnoo.',
+            '..onnno..onnnoo.',
+            '..ooo.....ooo...',
+            '................',
+            '................'
+        ],
+        sleep1: [
+            '................',
+            '................',
+            '................',
+            '................',
+            '................',
+            '...oo......oo...',
+            '..onno....onno..',
+            '..onpnooooonpno.',
+            '.onnnnnnnnnnnno.',
+            'onneeennnnneeeno',
+            'onnnnnnpnpnnnnno',
+            'onnnnccccccnnnoo',
+            'onnnnnnnnnnnnno.',
+            '.ooooooooooooo..',
+            '................',
+            '................'
+        ],
+        sleep2: [
+            '................',
+            '................',
+            '................',
+            '................',
+            '................',
+            '................',
+            '...oo......oo...',
+            '..onno....onno..',
+            '..onpnooooonpno.',
+            '.onnnnnnnnnnnno.',
+            'onneeennnnneeeno',
+            'onnnnnnpnpnnnnno',
+            'onnnnccccccnnnoo',
+            '.ooooooooooooo..',
+            '................',
+            '................'
+        ],
+        meow: [
+            '..oo........oo..',
+            '.onno......onno.',
+            '.onpnooooooonpno',
+            '.onnnnnnnnnnnnno',
+            '.onoonnooooonoon',
+            '.onnnnpwwpnnnnno',
+            '..onnnppccnnno..',
+            '..oonnnnnnnnoo..',
+            '.onnnnnnnnnnno..',
+            'oonnnnnnnnnnnno.',
+            'o..onnnnnnnnno..',
+            '...onno..onno...',
+            '...ono....ono...',
+            '...oo......oo...',
+            '................',
+            '................'
+        ]
+    },
+
+    init() {
+        if (this.initialized) return;
+        this.initialized = true;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'cyber-cat-mascot';
+        wrap.style.display = 'none';
+        wrap.title = 'Haz clic para acariciar al gatito';
+        wrap.innerHTML = `
+            <div class="cyber-cat-bubble" style="display:none;">Miau! 🐾</div>
+            <div class="cyber-cat-zzz" style="display:none;"><span>Z</span><span>z</span><span>z</span></div>
+            <canvas width="64" height="64" class="cyber-cat-canvas"></canvas>
+        `;
+        document.body.appendChild(wrap);
+
+        this.container = wrap;
+        this.canvas = wrap.querySelector('.cyber-cat-canvas');
+        this.bubble = wrap.querySelector('.cyber-cat-bubble');
+        this.zzzEl = wrap.querySelector('.cyber-cat-zzz');
+
+        wrap.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.reaccionarAlClic();
+        });
+
+        this.x = Math.min(window.innerWidth - 90, Math.max(20, Math.floor(window.innerWidth * 0.25)));
+        this.stateTimer = 260;
+        this.dibujarSprite('walk1');
+    },
+
+    setEnabled(activo) {
+        if (!this.initialized) this.init();
+        this.enabled = Boolean(activo);
+        if (!this.container) return;
+
+        if (this.enabled) {
+            this.container.style.display = 'flex';
+            if (!this.rafId) {
+                this.lastTick = performance.now();
+                this.loop(this.lastTick);
+            }
+        } else {
+            this.container.style.display = 'none';
+            if (this.rafId) {
+                cancelAnimationFrame(this.rafId);
+                this.rafId = null;
+            }
+        }
+    },
+
+    reproducirMiau() {
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            if (!this.audioCtx) this.audioCtx = new Ctx();
+            const ctx = this.audioCtx;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            const now = ctx.currentTime;
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(780, now + 0.08);
+            osc.frequency.exponentialRampToValueAtTime(440, now + 0.26);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(0.08, now + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.3);
+        } catch {}
+    },
+
+    reaccionarAlClic() {
+        const frases = ['Miau! 🐾', 'Purr~ ♥', '¡Hola! 😸', 'Miau~ 🐟', '¡Acaríciame! ✨'];
+        const estabaDurmiendo = this.state === 'sleep';
+        this.state = 'meow';
+        this.stateTimer = 110;
+        this.zzzEl.style.display = 'none';
+        this.bubble.textContent = estabaDurmiendo ? '¡Miau! 🙀' : frases[Math.floor(Math.random() * frases.length)];
+        this.bubble.style.display = 'block';
+        this.container.classList.remove('cat-hop');
+        void this.container.offsetWidth;
+        this.container.classList.add('cat-hop');
+        this.reproducirMiau();
+        this.dibujarSprite('meow');
+    },
+
+    dibujarSprite(nombre) {
+        if (!this.canvas) return;
+        const ctx = this.canvas.getContext('2d');
+        const rows = this.sprites[nombre] || this.sprites.walk1;
+        ctx.clearRect(0, 0, 64, 64);
+        for (let y = 0; y < 16; y++) {
+            const row = rows[y];
+            for (let x = 0; x < 16; x++) {
+                const ch = row[x];
+                if (ch !== '.' && this.palette[ch]) {
+                    ctx.fillStyle = this.palette[ch];
+                    ctx.fillRect(x * 4, y * 4, 4, 4);
+                }
+            }
+        }
+    },
+
+    loop(now) {
+        if (!this.enabled) return;
+        const dt = Math.min(50, now - this.lastTick);
+        this.lastTick = now;
+
+        this.frame += dt;
+        this.stateTimer -= dt / 16.6;
+
+        if (this.state === 'walk') {
+            this.x += this.dir * (dt * 0.045);
+            const maxX = Math.max(40, window.innerWidth - 84);
+            if (this.x >= maxX) { this.x = maxX; this.dir = -1; }
+            if (this.x <= 12) { this.x = 12; this.dir = 1; }
+
+            const spr = Math.floor(this.frame / 220) % 2 === 0 ? 'walk1' : 'walk2';
+            this.dibujarSprite(spr);
+
+            if (this.stateTimer <= 0) {
+                const r = Math.random();
+                if (r < 0.55) {
+                    this.state = 'sleep';
+                    this.stateTimer = 320 + Math.random() * 260;
+                    this.zzzEl.style.display = 'flex';
+                } else {
+                    this.state = 'sit';
+                    this.stateTimer = 140 + Math.random() * 140;
+                }
+            }
+        } else if (this.state === 'sit') {
+            this.dibujarSprite('sit');
+            if (this.stateTimer <= 0) {
+                this.state = Math.random() < 0.5 ? 'sleep' : 'walk';
+                this.stateTimer = this.state === 'sleep' ? 320 : 280 + Math.random() * 240;
+                this.zzzEl.style.display = this.state === 'sleep' ? 'flex' : 'none';
+                if (this.state === 'walk' && Math.random() < 0.4) this.dir *= -1;
+            }
+        } else if (this.state === 'sleep') {
+            const spr = Math.floor(this.frame / 650) % 2 === 0 ? 'sleep1' : 'sleep2';
+            this.dibujarSprite(spr);
+            if (this.stateTimer <= 0) {
+                this.zzzEl.style.display = 'none';
+                this.state = 'walk';
+                this.stateTimer = 300 + Math.random() * 240;
+                if (Math.random() < 0.5) this.dir *= -1;
+            }
+        } else if (this.state === 'meow') {
+            this.dibujarSprite('meow');
+            if (this.stateTimer <= 0) {
+                this.bubble.style.display = 'none';
+                this.state = 'walk';
+                this.stateTimer = 260 + Math.random() * 200;
+            }
+        }
+
+        this.container.style.transform = `translateX(${Math.round(this.x)}px)`;
+        this.canvas.style.transform = this.dir === -1 ? 'scaleX(-1)' : 'scaleX(1)';
+
+        this.rafId = requestAnimationFrame((t) => this.loop(t));
+    }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    window.CyberFooter.init();
+    if (document.body.classList.contains('layout-panel')) {
+        window.CyberCatMascot.init();
+    }
+});
