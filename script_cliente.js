@@ -20,6 +20,7 @@ document.addEventListener('alpine:init', () => {
         errorPerfil: '',
 
         listaGatos: [],
+        gatoSeleccionadoId: null,
         listaPCs: [],
         misReservas: [],
         precios: { horaBase: 2500, horaExtra: 1000, gatoBase: 0, gatoExtra: 1500, bebida: 1200, snack: 800, imprimir: 150 },
@@ -52,6 +53,12 @@ document.addEventListener('alpine:init', () => {
                         }
                         if (res.data.mascota) {
                             window.CyberCatMascot.setEnabled(res.data.mascota.activo);
+                        }
+                    }
+                    if (this.vista === 'sec-catalogo' || this.gatoSeleccionadoId) {
+                        const resGatos = await window.apiFetch('/api/gatos', { skipAuthRedirect: true });
+                        if (resGatos.ok && Array.isArray(resGatos.data)) {
+                            this.listaGatos = resGatos.data;
                         }
                     }
                 } catch {}
@@ -377,6 +384,92 @@ document.addEventListener('alpine:init', () => {
             } catch {
                 window.CyberToast.show('Error al cancelar reserva.', 'error');
             }
+        },
+
+        get gatoSeleccionado() {
+            if (!this.gatoSeleccionadoId) return null;
+            return this.listaGatos.find(g => g.id === this.gatoSeleccionadoId) || null;
+        },
+
+        abrirPerfilGato(gato) {
+            if (!gato) return;
+            this.gatoSeleccionadoId = gato.id;
+        },
+
+        reservarConGato(gato) {
+            if (!gato) return;
+            this.reserva.gato = gato.nombre;
+            this.gatoSeleccionadoId = null;
+            this.abrirSeccion('sec-agendar', this.t('menuBook'));
+        },
+
+        obtenerFotoGato(gato) {
+            if (!gato) return '';
+            if (gato.imagen) return gato.imagen;
+            const tipo = (gato.tipo || '').toLowerCase();
+            let body = '#f59e0b';
+            let inner = '#fbbf24';
+            let ear = '#f472b6';
+            let eye = '#10b981';
+            let bg1 = '#312e81';
+            let bg2 = '#1e1b4b';
+
+            if (tipo.includes('negro') || tipo.includes('bombay') || tipo.includes('salem')) {
+                body = '#111827'; inner = '#1f2937'; eye = '#22c55e'; bg1 = '#4c1d95'; bg2 = '#0f172a';
+            } else if (tipo.includes('blanco') || tipo.includes('angora') || tipo.includes('nieve')) {
+                body = '#f8fafc'; inner = '#e2e8f0'; eye = '#38bdf8'; bg1 = '#0369a1'; bg2 = '#0f172a';
+            } else if (tipo.includes('siam')) {
+                body = '#fde68a'; inner = '#78350f'; eye = '#38bdf8'; bg1 = '#7c2d12'; bg2 = '#1e1b4b';
+            } else if (tipo.includes('persa')) {
+                body = '#cbd5e1'; inner = '#94a3b8'; eye = '#f59e0b'; bg1 = '#334155'; bg2 = '#0f172a';
+            } else if (tipo.includes('carey') || tipo.includes('calic')) {
+                body = '#ea580c'; inner = '#fef3c7'; eye = '#22c55e'; bg1 = '#7c2d12'; bg2 = '#0f172a';
+            } else if (tipo.includes('sphynx')) {
+                body = '#fbcfe8'; inner = '#f472b6'; eye = '#38bdf8'; bg1 = '#831843'; bg2 = '#1e1b4b';
+            }
+
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+                <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
+                <rect width="120" height="120" rx="22" fill="url(#g)"/>
+                <ellipse cx="60" cy="108" rx="34" ry="22" fill="${body}" stroke="#334155" stroke-width="2"/>
+                <polygon points="28,54 32,22 52,40" fill="${body}" stroke="#334155" stroke-width="2"/>
+                <polygon points="92,54 88,22 68,40" fill="${body}" stroke="#334155" stroke-width="2"/>
+                <polygon points="33,48 35,29 47,40" fill="${ear}"/>
+                <polygon points="87,48 85,29 73,40" fill="${ear}"/>
+                <ellipse cx="60" cy="64" rx="32" ry="27" fill="${body}" stroke="#334155" stroke-width="2"/>
+                <ellipse cx="60" cy="72" rx="14" ry="9" fill="${inner}" opacity="0.65"/>
+                <circle cx="47" cy="59" r="5" fill="${eye}"/>
+                <circle cx="73" cy="59" r="5" fill="${eye}"/>
+                <circle cx="48" cy="58" r="2" fill="#0f172a"/>
+                <circle cx="74" cy="58" r="2" fill="#0f172a"/>
+                <polygon points="56,67 64,67 60,72" fill="${ear}"/>
+                <path d="M54 75 Q60 79 66 75" stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round"/>
+                <line x1="24" y1="64" x2="40" y2="66" stroke="#94a3b8" stroke-width="1.5"/>
+                <line x1="24" y1="71" x2="40" y2="70" stroke="#94a3b8" stroke-width="1.5"/>
+                <line x1="96" y1="64" x2="80" y2="66" stroke="#94a3b8" stroke-width="1.5"/>
+                <line x1="96" y1="71" x2="80" y2="70" stroke="#94a3b8" stroke-width="1.5"/>
+            </svg>`;
+            return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+        },
+
+        obtenerDescripcionGato(gato) {
+            if (!gato) return '';
+            if (gato.descripcion) return gato.descripcion;
+            const mapa = {
+                'Estrella': 'Me llamo Estrella, soy una gatita de 5 años, soy muy tierna y me gusta que me acaricien mientras juegas.',
+                'Simba': 'Soy Simba, tengo 3 años y mucha energía; me encanta curiosear el teclado y acompañarte en cada partida.',
+                'Oreo': 'Me gusta dormir y que no me digan nada, aunque si tienes un snack siempre me acerco a saludar.',
+                'Mochi': 'Me gusta dormir todo el tiempo en un rincón calentito al lado de tu monitor.',
+                'Tory': 'Soy Tory, un gato elegante de pelaje largo; me encanta observar la pantalla contigo en silencio.',
+                'Milo': '¡Hola! Soy Milo, tengo 2 años, soy súper juguetón y siempre estoy listo para hacerte compañía.',
+                'Garfield': 'Me gusta dormir todo el tiempo y soñar con premios. Despiértame solo para acariciarme.',
+                'Salem': 'Soy Salem, misterioso y tranquilo; soy el mejor compañero para tus sesiones nocturnas.',
+                'Bella': 'Me llamo Bella, soy muy cariñosa y me encanta ronronear cuando me rascan detrás de las orejas.',
+                'Loki': 'Soy Loki, calentito y sociable; siempre busco un lugar cómodo cerca de ti.',
+                'Cleo': 'Soy Cleo, ágil y atenta; me gusta mirar cómo juegas y pedir caricias en cada pausa.',
+                'Nieve': 'Soy Nieve, suave como una nube; me gusta dormir y que no me digan nada.'
+            };
+            return mapa[gato.nombre] || `Me llamo ${gato.nombre}, soy de raza ${gato.tipo || 'felina'}, soy muy tierno y me gusta que me acaricien mientras disfrutas en CyberCaté.`;
         }
     }));
 });

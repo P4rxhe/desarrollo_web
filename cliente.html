@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cliente - CyberCaté</title>
-    <link rel="icon" type="image/png" href="0_imagenes/favicon.png?v=20261202">
-    <link rel="stylesheet" href="style.css?v=20261202">
+    <link rel="icon" type="image/png" href="0_imagenes/favicon.png?v=20261203">
+    <link rel="stylesheet" href="style.css?v=20261203">
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 <body class="bg-cliente layout-panel pagina-fondo" x-data="clienteApp()" x-cloak>
@@ -294,17 +294,18 @@
             <h2>🐱 <span x-text="t('catalogCatsTitle')"></span></h2>
             <div class="grid-gatos-catalogo">
                 <template x-for="gato in listaGatos" :key="gato.id">
-                    <div class="gato-card">
+                    <div class="gato-card gato-card-clickable" @click="abrirPerfilGato(gato)" title="Haz clic para ver el perfil completo">
                         <div class="gato-card-top">
-                            <div class="gato-avatar">🐈</div>
+                            <img :src="obtenerFotoGato(gato)" :alt="gato.nombre" class="gato-avatar-img">
                             <div>
                                 <strong style="font-size: 16px;" x-text="gato.nombre"></strong>
                                 <div style="font-size: 12px; color: #94a3b8;" x-text="gato.tipo"></div>
                             </div>
                         </div>
                         <div style="font-size: 12px; color: #cbd5e1;">🕒 <span x-text="gato.horario"></span></div>
-                        <div>
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 4px;">
                             <span class="pill" :class="gato.estado === 'Disponible' ? 'pill-verde' : (gato.estado === 'Ocupado' ? 'pill-rojo' : 'pill-ambar')" x-text="gato.estado"></span>
+                            <span style="font-size: 11px; color: #38bdf8; font-weight: 600;">Ver perfil →</span>
                         </div>
                     </div>
                 </template>
@@ -320,6 +321,41 @@
             </div>
         </div>
     </section>
+
+    <!-- ========================================================== -->
+    <!-- POP-UP DE PERFIL DEL GATO                                  -->
+    <!-- ========================================================== -->
+    <div class="modal-superpuesto" x-show="gatoSeleccionado" style="display: none;" x-transition>
+        <div class="modal-contenido" @click.outside="gatoSeleccionadoId = null" x-show="gatoSeleccionado">
+            <template x-if="gatoSeleccionado">
+                <div>
+                    <div class="gato-perfil-header">
+                        <img :src="obtenerFotoGato(gatoSeleccionado)" :alt="gatoSeleccionado.nombre" class="gato-perfil-foto">
+                        <div>
+                            <h3 style="margin: 0 0 6px; font-size: 22px;" x-text="gatoSeleccionado.nombre"></h3>
+                            <div style="font-size: 13px; color: #94a3b8; margin-bottom: 8px;">
+                                Raza: <strong style="color: #e2e8f0;" x-text="gatoSeleccionado.tipo"></strong>
+                            </div>
+                            <span class="pill"
+                                :class="gatoSeleccionado.estado === 'Disponible' ? 'pill-verde' : (gatoSeleccionado.estado === 'Ocupado' ? 'pill-rojo' : 'pill-ambar')"
+                                x-text="gatoSeleccionado.estado"></span>
+                        </div>
+                    </div>
+
+                    <div style="font-size: 13.5px; color: #cbd5e1; margin-bottom: 12px;">
+                        🕒 <strong>Horario de atención:</strong> <span x-text="gatoSeleccionado.horario"></span>
+                    </div>
+
+                    <div class="gato-perfil-bio" x-text="'“' + obtenerDescripcionGato(gatoSeleccionado) + '”'"></div>
+
+                    <div style="display: flex; gap: 10px;">
+                        <button type="button" class="btn-exito" @click="reservarConGato(gatoSeleccionado)">📅 Reservar con <span x-text="gatoSeleccionado.nombre"></span></button>
+                        <button type="button" class="btn-secundario" @click="gatoSeleccionadoId = null">Cerrar</button>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
 
     <!-- ========================================================== -->
     <!-- MODAL DE CONFIGURACIONES Y PERFIL DEL CLIENTE              -->
@@ -417,7 +453,7 @@
         </div>
     </div>
 
-    <script src="app_common.js?v=20261202"></script>
-    <script src="script_cliente.js?v=20261202"></script>
+    <script src="app_common.js?v=20261203"></script>
+    <script src="script_cliente.js?v=20261203"></script>
 </body>
 </html>

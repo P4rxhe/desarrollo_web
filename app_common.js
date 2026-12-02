@@ -772,15 +772,25 @@ window.CyberCatMascot = {
     bubble: null,
     zzzEl: null,
     x: 40,
+    yOffset: 0,
     dir: 1, // 1 = derecha, -1 = izquierda
-    state: 'walk', // 'walk' | 'sit' | 'sleep' | 'meow'
+    state: 'walk', // 'walk' | 'sit' | 'sleep' | 'meow' | 'drag' | 'returning'
     frame: 0,
     stateTimer: 0,
     rafId: null,
     lastTick: 0,
     audioCtx: null,
+    pointerDown: false,
+    wasDragged: false,
+    dragStartMouseX: 0,
+    dragStartMouseY: 0,
+    dragOriginX: 40,
+    dragOriginY: 0,
+    returnStartX: 40,
+    returnStartY: 0,
+    returnProgress: 0,
 
-    // Sprites 20x20 en pixel art: gato negro de cara redonda y ojos verdes
+    // Sprites 24x24 en pixel art: gato negro con cara más redonda, cuerpo definido y ojos verdes
     palette: {
         r: '#334155', // borde sutil para destacar sobre fondos oscuros
         k: '#090d16', // pelaje negro profundo
@@ -788,141 +798,191 @@ window.CyberCatMascot = {
         p: '#f472b6', // orejas/nariz rosada
         v: '#22c55e', // ojos verdes
         l: '#86efac', // brillo verde en ojos
-        e: '#052e16', // pupila oscura
+        e: '#052e16', // pupila / ojo cerrado
         w: '#94a3b8'  // bigotes
     },
     sprites: {
         walk1: [
-            '....................',
-            '......rr......rr....',
-            '.....rkr......rkr...',
-            '.....rkprrrrrrpkrr..',
-            '....rkkkkkkkkkkkkr..',
-            '...rkkkkkkkkkkkkkkr.',
-            '...rkkvlkkkkkkvlkkr.',
-            '..wrkkvekkkkkkvekkrw',
-            '...rkkkkkkppkkkkkkr.',
-            '..wrkkkggggggggkkkrw',
-            '...rrrkkkkkkkkkrrr..',
-            '.rr..rkkkkkkkkkkr...',
-            'rkr..rkkkkggkkkkr...',
-            'rkrr.rkkkkggkkkkr...',
-            '.rkkrrkkkkkkkkkkr...',
-            '..rrkkkkkkkkkkkkr...',
-            '....rkkrr..rkkrr....',
-            '....rkkr....rkkr....',
-            '....rrr......rrr....',
-            '....................'
+            '........................',
+            '......rr........rr......',
+            '.....rkkr......rkkr.....',
+            '.....rkpkr....rkpkr.....',
+            '....rkkpkrrrrrrkpkkr....',
+            '....rkkkkkkkkkkkkkkr....',
+            '...rkkkkkkkkkkkkkkkkr...',
+            '...rkkkvlkkkkkkvlkkkr...',
+            '..wrkkkvekkkkkkvekkkrw..',
+            '...rkkkkkkkppkkkkkkkr...',
+            '..wrkkkkggggggggkkkkrw..',
+            '...rrrrkkkkkkkkkkrrrr...',
+            '.rr...rkkkkkkkkkkkkr....',
+            'rkr...rkkkkkgggkkkkr....',
+            'rkkr..rkkkkkgggkkkkr....',
+            '.rkkrrrkkkkkkkkkkkkr....',
+            '..rrrkkkkkkkkkkkkkkr....',
+            '....rkkkkkkkkkkkkkkr....',
+            '....rkkkrr....rkkkrr....',
+            '....rkkkr......rkkkr....',
+            '....rrrr........rrrr....',
+            '........................',
+            '........................',
+            '........................'
         ],
         walk2: [
-            '....................',
-            '......rr......rr....',
-            '.....rkr......rkr...',
-            '.....rkprrrrrrpkrr..',
-            '....rkkkkkkkkkkkkr..',
-            '...rkkkkkkkkkkkkkkr.',
-            '...rkkvlkkkkkkvlkkr.',
-            '..wrkkvekkkkkkvekkrw',
-            '...rkkkkkkppkkkkkkr.',
-            '..wrkkkggggggggkkkrw',
-            '...rrrkkkkkkkkkrrr..',
-            '..rr.rkkkkkkkkkkr...',
-            '.rkr.rkkkkggkkkkr...',
-            '.rkrrrkkkkggkkkkr...',
-            '..rrkkkkkkkkkkkkr...',
-            '....rkkkkkkkkkkkr...',
-            '.....rkkr..rkkr.....',
-            '.....rkkr..rkkr.....',
-            '.....rrr....rrr.....',
-            '....................'
+            '........................',
+            '......rr........rr......',
+            '.....rkkr......rkkr.....',
+            '.....rkpkr....rkpkr.....',
+            '....rkkpkrrrrrrkpkkr....',
+            '....rkkkkkkkkkkkkkkr....',
+            '...rkkkkkkkkkkkkkkkkr...',
+            '...rkkkvlkkkkkkvlkkkr...',
+            '..wrkkkvekkkkkkvekkkrw..',
+            '...rkkkkkkkppkkkkkkkr...',
+            '..wrkkkkggggggggkkkkrw..',
+            '...rrrrkkkkkkkkkkrrrr...',
+            '..rr..rkkkkkkkkkkkkr....',
+            '.rkr..rkkkkkgggkkkkr....',
+            '.rkkrrrkkkkkgggkkkkr....',
+            '..rrrkkkkkkkkkkkkkkr....',
+            '....rkkkkkkkkkkkkkkr....',
+            '.....rkkkkkkkkkkkkr.....',
+            '......rkkkr..rkkkr......',
+            '......rkkkr..rkkkr......',
+            '......rrrr....rrrr......',
+            '........................',
+            '........................',
+            '........................'
         ],
         sit: [
-            '....................',
-            '.....rr......rr.....',
-            '....rkr......rkr....',
-            '....rkprrrrrrpkrr...',
-            '...rkkkkkkkkkkkkr...',
-            '..rkkkkkkkkkkkkkkr..',
-            '..rkkvlkkkkkkvlkkr..',
-            '.wrkkvekkkkkkvekkrw.',
-            '..rkkkkkkppkkkkkkr..',
-            '.wrkkkggggggggkkkrw.',
-            '..rrrkkkkkkkkkrrr...',
-            '...rkkkkkkkkkkkkr...',
-            '...rkkkkggggkkkkr...',
-            '...rkkkkggggkkkkr...',
-            '...rkkkkggggkkkkr.rr',
-            '...rkkkkkkkkkkkkr.rk',
-            '...rkkkr....rkkkr.rk',
-            '...rkkkr....rkkkrrkr',
-            '...rrrr......rrrrrr.',
-            '....................'
+            '........................',
+            '......rr........rr......',
+            '.....rkkr......rkkr.....',
+            '.....rkpkr....rkpkr.....',
+            '....rkkpkrrrrrrkpkkr....',
+            '....rkkkkkkkkkkkkkkr....',
+            '...rkkkkkkkkkkkkkkkkr...',
+            '...rkkkvlkkkkkkvlkkkr...',
+            '..wrkkkvekkkkkkvekkkrw..',
+            '...rkkkkkkkppkkkkkkkr...',
+            '..wrkkkkggggggggkkkkrw..',
+            '...rrrrkkkkkkkkkkrrrr...',
+            '....rkkkkkkkkkkkkkkr....',
+            '....rkkkkkgggggkkkkr....',
+            '....rkkkkkgggggkkkkr.rr.',
+            '....rkkkkkgggggkkkkr.rkr',
+            '....rkkkkkkkkkkkkkkr.rkr',
+            '....rkkkkkkkkkkkkkkr.rkr',
+            '....rkkkkr....rkkkkrrrkr',
+            '....rkkkkr....rkkkkrrrr.',
+            '....rrrrr......rrrrr....',
+            '........................',
+            '........................',
+            '........................'
         ],
         sleep1: [
-            '....................',
-            '....................',
-            '....................',
-            '....................',
-            '....................',
-            '....................',
-            '.....rr......rr.....',
-            '....rkr......rkr....',
-            '....rkprrrrrrpkrr...',
-            '...rkkkkkkkkkkkkr...',
-            '..rkkkkkkkkkkkkkkr..',
-            '..rkkeeekkkkeeekkr..',
-            '.wrkkkkkkppkkkkkkrw.',
-            '..rkkkkggggggkkkkrr.',
-            '..rkkkkkkkkkkkkkkkrr',
-            '..rkkkkkgggggkkkkkkr',
-            '..rkkkkkkkkkkkkkkkkr',
-            '...rrrrrrrrrrrrrrrr.',
-            '....................',
-            '....................'
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '......rr........rr......',
+            '.....rkkr......rkkr.....',
+            '.....rkpkr....rkpkr.....',
+            '....rkkpkrrrrrrkpkkr....',
+            '...rkkkkkkkkkkkkkkkkr...',
+            '...rkkkeeekkkkeeekkkr...',
+            '..wrkkkkkkkppkkkkkkkrw..',
+            '..rkkkkkggggggggkkkrrr..',
+            '..rkkkkkkkkkkkkkkkkkkrr.',
+            '..rkkkkkkgggggggkkkkkkkr',
+            '..rkkkkkkkkkkkkkkkkkkkkr',
+            '...rrrrrrrrrrrrrrrrrrrr.',
+            '........................',
+            '........................',
+            '........................'
         ],
         sleep2: [
-            '....................',
-            '....................',
-            '....................',
-            '....................',
-            '....................',
-            '....................',
-            '....................',
-            '.....rr......rr.....',
-            '....rkr......rkr....',
-            '....rkprrrrrrpkrr...',
-            '...rkkkkkkkkkkkkr...',
-            '..rkkkkkkkkkkkkkkr..',
-            '..rkkeeekkkkeeekkr..',
-            '.wrkkkkkkppkkkkkkrw.',
-            '..rkkkkggggggkkkkrr.',
-            '..rkkkkkkkkkkkkkkkrr',
-            '..rkkkkkgggggkkkkkkr',
-            '...rrrrrrrrrrrrrrrr.',
-            '....................',
-            '....................'
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '......rr........rr......',
+            '.....rkkr......rkkr.....',
+            '.....rkpkr....rkpkr.....',
+            '....rkkpkrrrrrrkpkkr....',
+            '...rkkkkkkkkkkkkkkkkr...',
+            '...rkkkeeekkkkeeekkkr...',
+            '..wrkkkkkkkppkkkkkkkrw..',
+            '..rkkkkkggggggggkkkrrr..',
+            '..rkkkkkkkkkkkkkkkkkkrr.',
+            '..rkkkkkkkkkkkkkkkkkkkkr',
+            '...rrrrrrrrrrrrrrrrrrrr.',
+            '........................',
+            '........................',
+            '........................'
+        ],
+        held: [
+            '........................',
+            '......rr........rr......',
+            '.....rkkr......rkkr.....',
+            '.....rkpkr....rkpkr.....',
+            '....rkkpkrrrrrrkpkkr....',
+            '....rkkkkkkkkkkkkkkr....',
+            '...rkkkkkkkkkkkkkkkkr...',
+            '...rkkvvlkkkkkkvvlkkr...',
+            '..wrkkveekkkkkkveekkrw..',
+            '...rkkkkkkkppkkkkkkkr...',
+            '..wrkkkkggggggggkkkkrw..',
+            '...rrrrkkkkkkkkkkrrrr...',
+            '....rkkkkkkkkkkkkkkr....',
+            '....rkkkkkgggggkkkkr....',
+            '....rkkkkkkkkkkkkkkr....',
+            '...rkrkkrkkkkkkrkkrkr...',
+            '...rr.rkrkkkkkkrkr.rr...',
+            '......rkrkkkkkkrkr......',
+            '......rr.rkkkkr.rr......',
+            '.........rkkkkr.........',
+            '.........rkkkkr.........',
+            '.........rrrrrr.........',
+            '........................',
+            '........................'
         ],
         meow: [
-            '.....rr......rr.....',
-            '....rkr......rkr....',
-            '....rkprrrrrrpkrr...',
-            '...rkkkkkkkkkkkkr...',
-            '..rkkkkkkkkkkkkkkr..',
-            '..rkvlvkkkkkkvlvkr..',
-            '.wrkkkkkkkkkkkkkkrw.',
-            '..rkkkkkkppkkkkkkr..',
-            '.wrkkkggppwwggkkkrw.',
-            '..rrrkkkkkkkkkrrr...',
-            '.rr..rkkkkkkkkkkr...',
-            'rkr..rkkkkggkkkkr...',
-            '.rkkrrkkkkkkkkkkr...',
-            '..rrkkkkkkkkkkkkr...',
-            '....rkkrr..rkkrr....',
-            '....rkkr....rkkr....',
-            '....rrr......rrr....',
-            '....................',
-            '....................',
-            '....................'
+            '......rr........rr......',
+            '.....rkkr......rkkr.....',
+            '.....rkpkr....rkpkr.....',
+            '....rkkpkrrrrrrkpkkr....',
+            '....rkkkkkkkkkkkkkkr....',
+            '...rkkkkkkkkkkkkkkkkr...',
+            '...rkkvlvkkkkkkvlvkkr...',
+            '..wrkkkkkkkkkkkkkkkkrw..',
+            '...rkkkkkkkppkkkkkkkr...',
+            '..wrkkkkggppwwggkkkkrw..',
+            '...rrrrkkkkkkkkkkrrrr...',
+            '.rr...rkkkkkkkkkkkkr....',
+            'rkr...rkkkkkgggkkkkr....',
+            '.rkrrrkkkkkkkkkkkkkr....',
+            '..rrrkkkkkkkkkkkkkkr....',
+            '....rkkkrr....rkkkrr....',
+            '....rkkkr......rkkkr....',
+            '....rrrr........rrrr....',
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '........................',
+            '........................'
         ]
     },
 
@@ -933,11 +993,11 @@ window.CyberCatMascot = {
         const wrap = document.createElement('div');
         wrap.className = 'cyber-cat-mascot';
         wrap.style.display = 'none';
-        wrap.title = 'Haz clic para acariciar al gatito';
+        wrap.title = 'Clic para acariciar · Mantén clic para moverlo';
         wrap.innerHTML = `
             <div class="cyber-cat-bubble" style="display:none;">Miau! 🐾</div>
             <div class="cyber-cat-zzz" style="display:none;"><span>Z</span><span>z</span><span>z</span></div>
-            <canvas width="120" height="120" class="cyber-cat-canvas"></canvas>
+            <canvas width="144" height="144" class="cyber-cat-canvas"></canvas>
         `;
         document.body.appendChild(wrap);
 
@@ -946,12 +1006,65 @@ window.CyberCatMascot = {
         this.bubble = wrap.querySelector('.cyber-cat-bubble');
         this.zzzEl = wrap.querySelector('.cyber-cat-zzz');
 
-        wrap.addEventListener('click', (e) => {
-            e.stopPropagation();
-            this.reaccionarAlClic();
-        });
+        const getPt = (e) => (e.touches && e.touches[0]) ? e.touches[0] : e;
 
-        this.x = Math.min(window.innerWidth - 150, Math.max(20, Math.floor(window.innerWidth * 0.25)));
+        const onStart = (e) => {
+            if (!this.enabled) return;
+            e.preventDefault();
+            const pt = getPt(e);
+            this.pointerDown = true;
+            this.wasDragged = false;
+            this.dragStartMouseX = pt.clientX;
+            this.dragStartMouseY = pt.clientY;
+            this.dragOriginX = this.x;
+            this.dragOriginY = this.yOffset;
+        };
+
+        const onMove = (e) => {
+            if (!this.pointerDown) return;
+            const pt = getPt(e);
+            const dx = pt.clientX - this.dragStartMouseX;
+            const dy = pt.clientY - this.dragStartMouseY;
+            if (!this.wasDragged && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+                this.wasDragged = true;
+                this.state = 'drag';
+                this.zzzEl.style.display = 'none';
+                this.bubble.style.display = 'none';
+                this.container.classList.add('is-dragging');
+            }
+            if (this.wasDragged) {
+                this.x = Math.max(0, Math.min(window.innerWidth - 150, this.dragOriginX + dx));
+                this.yOffset = Math.min(20, Math.max(-(window.innerHeight - 170), this.dragOriginY + dy));
+                this.dibujarSprite('held');
+            }
+        };
+
+        const onEnd = () => {
+            if (!this.pointerDown) return;
+            this.pointerDown = false;
+            this.container.classList.remove('is-dragging');
+            if (this.wasDragged) {
+                this.returnStartX = this.x;
+                this.returnStartY = this.yOffset;
+                this.returnProgress = 0;
+                this.state = 'returning';
+                this.bubble.textContent = '¡Wiii! 🐾';
+                this.bubble.style.display = 'block';
+                this.reproducirMiau();
+            } else {
+                this.reaccionarAlClic();
+            }
+        };
+
+        wrap.addEventListener('mousedown', onStart);
+        wrap.addEventListener('touchstart', onStart, { passive: false });
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('touchmove', onMove, { passive: false });
+        window.addEventListener('mouseup', onEnd);
+        window.addEventListener('touchend', onEnd);
+
+        this.x = Math.min(window.innerWidth - 170, Math.max(20, Math.floor(window.innerWidth * 0.25)));
+        this.dragOriginX = this.x;
         this.stateTimer = 260;
         this.dibujarSprite('walk1');
     },
@@ -1018,10 +1131,10 @@ window.CyberCatMascot = {
         if (!this.canvas) return;
         const ctx = this.canvas.getContext('2d');
         const rows = this.sprites[nombre] || this.sprites.walk1;
-        ctx.clearRect(0, 0, 120, 120);
-        for (let y = 0; y < 20; y++) {
+        ctx.clearRect(0, 0, 144, 144);
+        for (let y = 0; y < 24; y++) {
             const row = rows[y] || '';
-            for (let x = 0; x < 20; x++) {
+            for (let x = 0; x < 24; x++) {
                 const ch = row[x];
                 if (ch && ch !== '.' && this.palette[ch]) {
                     ctx.fillStyle = this.palette[ch];
@@ -1039,9 +1152,25 @@ window.CyberCatMascot = {
         this.frame += dt;
         this.stateTimer -= dt / 16.6;
 
-        if (this.state === 'walk') {
+        if (this.state === 'drag') {
+            this.dibujarSprite('held');
+        } else if (this.state === 'returning') {
+            this.returnProgress = Math.min(1, this.returnProgress + dt / 550);
+            const ease = 1 - Math.pow(1 - this.returnProgress, 3);
+            this.x = this.returnStartX + (this.dragOriginX - this.returnStartX) * ease;
+            this.yOffset = this.returnStartY + (0 - this.returnStartY) * ease;
+            this.dibujarSprite('held');
+            if (this.returnProgress >= 1) {
+                this.x = this.dragOriginX;
+                this.yOffset = 0;
+                this.bubble.style.display = 'none';
+                this.state = 'walk';
+                this.stateTimer = 240;
+            }
+        } else if (this.state === 'walk') {
+            this.yOffset = 0;
             this.x += this.dir * (dt * 0.045);
-            const maxX = Math.max(40, window.innerWidth - 144);
+            const maxX = Math.max(40, window.innerWidth - 172);
             if (this.x >= maxX) { this.x = maxX; this.dir = -1; }
             if (this.x <= 12) { this.x = 12; this.dir = 1; }
 
@@ -1050,20 +1179,20 @@ window.CyberCatMascot = {
 
             if (this.stateTimer <= 0) {
                 const r = Math.random();
-                if (r < 0.55) {
+                if (r < 0.65) {
                     this.state = 'sleep';
-                    this.stateTimer = 320 + Math.random() * 260;
+                    this.stateTimer = 1000 + Math.random() * 500;
                     this.zzzEl.style.display = 'flex';
                 } else {
                     this.state = 'sit';
-                    this.stateTimer = 140 + Math.random() * 140;
+                    this.stateTimer = 180 + Math.random() * 140;
                 }
             }
         } else if (this.state === 'sit') {
             this.dibujarSprite('sit');
             if (this.stateTimer <= 0) {
-                this.state = Math.random() < 0.5 ? 'sleep' : 'walk';
-                this.stateTimer = this.state === 'sleep' ? 320 : 280 + Math.random() * 240;
+                this.state = Math.random() < 0.65 ? 'sleep' : 'walk';
+                this.stateTimer = this.state === 'sleep' ? (1000 + Math.random() * 500) : (260 + Math.random() * 200);
                 this.zzzEl.style.display = this.state === 'sleep' ? 'flex' : 'none';
                 if (this.state === 'walk' && Math.random() < 0.4) this.dir *= -1;
             }
@@ -1073,7 +1202,7 @@ window.CyberCatMascot = {
             if (this.stateTimer <= 0) {
                 this.zzzEl.style.display = 'none';
                 this.state = 'walk';
-                this.stateTimer = 300 + Math.random() * 240;
+                this.stateTimer = 280 + Math.random() * 220;
                 if (Math.random() < 0.5) this.dir *= -1;
             }
         } else if (this.state === 'meow') {
@@ -1085,7 +1214,7 @@ window.CyberCatMascot = {
             }
         }
 
-        this.container.style.transform = `translateX(${Math.round(this.x)}px)`;
+        this.container.style.transform = `translate(${Math.round(this.x)}px, ${Math.round(this.yOffset)}px)`;
         this.canvas.style.transform = this.dir === -1 ? 'scaleX(-1)' : 'scaleX(1)';
 
         this.rafId = requestAnimationFrame((t) => this.loop(t));
