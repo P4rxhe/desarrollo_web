@@ -588,6 +588,7 @@ window.CyberPerfilMixin = () => ({
         offsetX: 0,
         offsetY: 0,
         editando: false,
+        fotoAnterior: '',
         dragOver: false,
         dragging: false,
         startX: 0,
@@ -601,6 +602,7 @@ window.CyberPerfilMixin = () => ({
             offsetX: 0,
             offsetY: 0,
             editando: false,
+            fotoAnterior: this.datosPerfil ? (this.datosPerfil.fotoPerfil || '') : '',
             dragOver: false,
             dragging: false,
             startX: 0,
@@ -612,6 +614,9 @@ window.CyberPerfilMixin = () => ({
     },
     cargarFotoFile(file) {
         if (!file) return;
+        if (!this.avatarEditor.editando) {
+            this.avatarEditor.fotoAnterior = this.configForm.fotoPerfil || '';
+        }
         this.avatarEditor.zoom = 1;
         this.avatarEditor.offsetX = 0;
         this.avatarEditor.offsetY = 0;
@@ -622,6 +627,31 @@ window.CyberPerfilMixin = () => ({
                 this.configForm.fotoPerfil = dataUrl;
             });
         });
+    },
+    zoomConRueda(event) {
+        if (!this.avatarEditor.editando) return;
+        const delta = event.deltaY < 0 ? 0.12 : -0.12;
+        this.ajustarZoomPaso(delta);
+    },
+    ajustarZoomPaso(delta) {
+        if (!this.avatarEditor.editando) return;
+        const next = Math.max(1, Math.min(3, Number((this.avatarEditor.zoom + delta).toFixed(2))));
+        this.avatarEditor.zoom = next;
+        this.actualizarRecorteFoto();
+    },
+    confirmarRecorteFoto() {
+        this.actualizarRecorteFoto();
+        this.avatarEditor.fotoAnterior = this.configForm.fotoPerfil || '';
+        this.avatarEditor.editando = false;
+        window.CyberAvatarCropper.limpiar(this.$refs && this.$refs.avatarCanvas);
+    },
+    cancelarRecorteFoto() {
+        this.configForm.fotoPerfil = this.avatarEditor.fotoAnterior || '';
+        this.avatarEditor.editando = false;
+        this.avatarEditor.zoom = 1;
+        this.avatarEditor.offsetX = 0;
+        this.avatarEditor.offsetY = 0;
+        window.CyberAvatarCropper.limpiar(this.$refs && this.$refs.avatarCanvas);
     },
     seleccionarArchivoFoto(event) {
         const file = event.target.files && event.target.files[0];

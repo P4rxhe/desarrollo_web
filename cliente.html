@@ -332,73 +332,86 @@
             </h3>
 
             <form @submit.prevent="guardarConfiguraciones">
-                <div class="avatar-editor-box" :class="{ 'drag-over': avatarEditor.dragOver }" @dragover.prevent="avatarEditor.dragOver = true" @dragleave.prevent="avatarEditor.dragOver = false" @drop.prevent="soltarArchivoFoto($event)">
-                    <div class="avatar-preview-wrap" :class="{ arrastrable: avatarEditor.editando }" @mousedown.prevent="iniciarArrastreAvatar($event)" @touchstart.prevent="iniciarArrastreAvatar($event)">
-                        <canvas x-show="avatarEditor.editando" x-ref="avatarCanvas" width="180" height="180"></canvas>
-                        <img x-show="!avatarEditor.editando && configForm.fotoPerfil" :src="configForm.fotoPerfil" alt="Avatar">
-                        <span x-show="!avatarEditor.editando && !configForm.fotoPerfil" x-text="inicialPerfil"></span>
-                    </div>
-                    <div class="avatar-editor-controles">
-                        <span style="font-size: 12px; font-weight: 700; color: #f8fafc;">Foto de Perfil</span>
-                        <span style="font-size: 11px; color: #94a3b8;">Sube una imagen, arrástrala aquí o pégala (Ctrl+V).</span>
-                        <input type="file" accept="image/*" x-ref="inputFotoPerfil" style="display: none;" @change="seleccionarArchivoFoto($event)">
-                        <div class="avatar-editor-acciones">
-                            <button type="button" class="btn-secundario" @click="$refs.inputFotoPerfil.click()">📁 Subir imagen</button>
-                            <button type="button" class="btn-peligro" x-show="configForm.fotoPerfil" @click="quitarFotoPerfil()">🗑️ Quitar</button>
+                <div class="perfil-modal-grid">
+                    <div class="perfil-col-izq">
+                        <label x-text="t('languageLabel')"></label>
+                        <div class="lang-pill-group" style="width: 100%; justify-content: center; margin-bottom: 6px;">
+                            <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'es' }" @click="cambiarIdiomaVivo('es')">🇪🇸 Español</button>
+                            <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'en' }" @click="cambiarIdiomaVivo('en')">🇺🇸 English</button>
+                            <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'he' }" @click="cambiarIdiomaVivo('he')">🇮🇱 עִבְרִית (Israelí)</button>
                         </div>
-                        <div class="avatar-zoom-row" x-show="avatarEditor.editando">
-                            <span>Zoom</span>
-                            <input type="range" min="1" max="3" step="0.05" x-model.number="avatarEditor.zoom" @input="actualizarRecorteFoto()">
-                            <span style="font-size: 10px; color: #38bdf8;">Arrastra para ajustar</span>
+
+                        <div class="grilla-dos-cols">
+                            <div>
+                                <label x-text="t('nicknameLabel')"></label>
+                                <input type="text" x-model="configForm.nickname" placeholder="MiauGamer">
+                            </div>
+                            <div>
+                                <label x-text="t('ownerNameLabel')"></label>
+                                <input type="text" x-model="configForm.nombre" required>
+                            </div>
+                        </div>
+
+                        <label x-text="t('linkedEmailLabel')"></label>
+                        <div class="info-row-inline">
+                            <input type="email" :value="datosPerfil.correo" readonly>
+                            <button type="button" class="btn-copiar btn-secundario" @click="copiarTexto(datosPerfil.correo)" x-text="t('copyBtn')"></button>
+                        </div>
+
+                        <label x-text="t('birthdayLabel')"></label>
+                        <input type="date" x-model="configForm.fechaNacimiento" :max="hoyISO">
+                        <span class="hint-campo" x-text="t('birthdayHint')"></span>
+
+                        <div style="margin-top: 14px;">
+                            <button type="button" class="btn-secundario" style="font-size: 12px; padding: 8px;" @click="mostrarCambioClave = !mostrarCambioClave">
+                                🔒 <span x-text="t('changePasswordToggle')"></span>
+                            </button>
+                        </div>
+
+                        <div x-show="mostrarCambioClave" style="margin-top: 8px;">
+                            <label x-text="t('currentPasswordLabel')"></label>
+                            <input type="password" x-model="configForm.passwordActual" placeholder="••••••••">
+                            <label x-text="t('newPasswordLabel')"></label>
+                            <input type="password" x-model="configForm.passwordNueva" minlength="4" placeholder="••••••••">
+                        </div>
+
+                        <div x-show="errorPerfil" class="estado-alerta estado-error" x-text="errorPerfil"></div>
+
+                        <div style="display: flex; gap: 10px; margin-top: auto; padding-top: 20px;">
+                            <button type="submit" class="btn-exito" :disabled="guardandoPerfil" x-text="t('saveSettingsBtn')"></button>
+                            <button type="button" class="btn-secundario" @click="modalPerfil = false" x-text="t('closeBtn')"></button>
                         </div>
                     </div>
-                </div>
-                <label x-text="t('languageLabel')"></label>
-                <div class="lang-pill-group" style="width: 100%; justify-content: center; margin-bottom: 6px;">
-                    <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'es' }" @click="cambiarIdiomaVivo('es')">🇪🇸 Español</button>
-                    <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'en' }" @click="cambiarIdiomaVivo('en')">🇺🇸 English</button>
-                    <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'he' }" @click="cambiarIdiomaVivo('he')">🇮🇱 עִבְרִית (Israelí)</button>
-                </div>
 
-                <div class="grilla-dos-cols">
-                    <div>
-                        <label x-text="t('nicknameLabel')"></label>
-                        <input type="text" x-model="configForm.nickname" placeholder="MiauGamer">
+                    <div class="avatar-panel-derecha" :class="{ 'drag-over': avatarEditor.dragOver }" @dragover.prevent="avatarEditor.dragOver = true" @dragleave.prevent="avatarEditor.dragOver = false" @drop.prevent="soltarArchivoFoto($event)">
+                        <span style="font-size: 14px; font-weight: 700; color: #f8fafc;">Foto de Perfil</span>
+                        <div class="avatar-preview-wrap" :class="{ arrastrable: avatarEditor.editando }" @mousedown.prevent="iniciarArrastreAvatar($event)" @touchstart.prevent="iniciarArrastreAvatar($event)" @wheel.prevent="zoomConRueda($event)">
+                            <canvas x-show="avatarEditor.editando" x-ref="avatarCanvas" width="200" height="200"></canvas>
+                            <img x-show="!avatarEditor.editando && configForm.fotoPerfil" :src="configForm.fotoPerfil" alt="Avatar">
+                            <span x-show="!avatarEditor.editando && !configForm.fotoPerfil" x-text="inicialPerfil"></span>
+                        </div>
+                        <div class="avatar-editor-controles">
+                            <span style="font-size: 11.5px; color: #94a3b8;" x-text="avatarEditor.editando ? 'Arrastra con el clic para encuadrar y usa la rueda del mouse para hacer zoom.' : 'Arrastra una imagen desde tu PC, pégala (Ctrl+V) o búscala abajo.'"></span>
+                            <input type="file" accept="image/*" x-ref="inputFotoPerfil" style="display: none;" @change="seleccionarArchivoFoto($event)">
+
+                            <div class="avatar-zoom-row" x-show="avatarEditor.editando">
+                                <span>Zoom</span>
+                                <button type="button" class="btn-secundario avatar-zoom-step" @click="ajustarZoomPaso(-0.15)">-</button>
+                                <input type="range" min="1" max="3" step="0.05" x-model.number="avatarEditor.zoom" @input="actualizarRecorteFoto()">
+                                <button type="button" class="btn-secundario avatar-zoom-step" @click="ajustarZoomPaso(0.15)">+</button>
+                            </div>
+
+                            <div class="avatar-editor-acciones" x-show="avatarEditor.editando">
+                                <button type="button" class="btn-exito" @click="confirmarRecorteFoto()">Guardar</button>
+                                <button type="button" class="btn-secundario" @click="cancelarRecorteFoto()">Cancelar</button>
+                            </div>
+
+                            <div class="avatar-editor-acciones" x-show="!avatarEditor.editando">
+                                <button type="button" class="btn-secundario" @click="$refs.inputFotoPerfil.click()">📁 Subir imagen</button>
+                                <button type="button" class="btn-peligro" x-show="configForm.fotoPerfil" @click="quitarFotoPerfil()">🗑️ Quitar</button>
+                            </div>
+                        </div>
                     </div>
-                    <div>
-                        <label x-text="t('ownerNameLabel')"></label>
-                        <input type="text" x-model="configForm.nombre" required>
-                    </div>
-                </div>
-
-                <label x-text="t('linkedEmailLabel')"></label>
-                <div class="info-row-inline">
-                    <input type="email" :value="datosPerfil.correo" readonly>
-                    <button type="button" class="btn-copiar btn-secundario" @click="copiarTexto(datosPerfil.correo)" x-text="t('copyBtn')"></button>
-                </div>
-
-                <label x-text="t('birthdayLabel')"></label>
-                <input type="date" x-model="configForm.fechaNacimiento" :max="hoyISO">
-                <span class="hint-campo" x-text="t('birthdayHint')"></span>
-
-                <div style="margin-top: 14px;">
-                    <button type="button" class="btn-secundario" style="font-size: 12px; padding: 8px;" @click="mostrarCambioClave = !mostrarCambioClave">
-                        🔒 <span x-text="t('changePasswordToggle')"></span>
-                    </button>
-                </div>
-
-                <div x-show="mostrarCambioClave" style="margin-top: 8px;">
-                    <label x-text="t('currentPasswordLabel')"></label>
-                    <input type="password" x-model="configForm.passwordActual" placeholder="••••••••">
-                    <label x-text="t('newPasswordLabel')"></label>
-                    <input type="password" x-model="configForm.passwordNueva" minlength="4" placeholder="••••••••">
-                </div>
-
-                <div x-show="errorPerfil" class="estado-alerta estado-error" x-text="errorPerfil"></div>
-
-                <div style="display: flex; gap: 10px; margin-top: 20px;">
-                    <button type="submit" class="btn-exito" :disabled="guardandoPerfil" x-text="t('saveSettingsBtn')"></button>
-                    <button type="button" class="btn-secundario" @click="modalPerfil = false" x-text="t('closeBtn')"></button>
                 </div>
             </form>
         </div>

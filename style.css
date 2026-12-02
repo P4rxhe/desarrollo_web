@@ -1288,6 +1288,11 @@ button:disabled {
     color: #f8fafc;
     box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
     text-align: left;
+    margin: 0 auto;
+}
+
+.modal-perfil-contenido {
+    max-width: 820px;
 }
 
 .modal-contenido h3, .modal-perfil-contenido h3 {
@@ -1824,46 +1829,61 @@ button:disabled {
 }
 
 /* ========================================================================== */
-/* EDITOR CIRCULAR DE FOTO DE PERFIL                                          */
+/* EDITOR CIRCULAR DE FOTO DE PERFIL (PANEL DERECHO EN MODAL DE 2 COLUMNAS)   */
 /* ========================================================================== */
-.avatar-editor-box {
+.perfil-modal-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.95fr;
+    gap: 24px;
+    align-items: stretch;
+}
+
+.perfil-col-izq {
     display: flex;
+    flex-direction: column;
+}
+
+.avatar-panel-derecha {
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 16px;
-    padding: 12px;
-    margin-bottom: 14px;
-    border-radius: 14px;
-    background: rgba(15, 23, 42, 0.55);
-    border: 1px dashed rgba(148, 163, 184, 0.45);
+    justify-content: center;
+    gap: 14px;
+    padding: 20px 18px;
+    border-radius: 16px;
+    background: rgba(15, 23, 42, 0.62);
+    border: 1.5px dashed rgba(148, 163, 184, 0.38);
+    text-align: center;
     transition: border-color 0.2s, background 0.2s;
 }
 
-.avatar-editor-box.drag-over {
+.avatar-panel-derecha.drag-over {
     border-color: #38bdf8;
     background: rgba(56, 189, 248, 0.12);
 }
 
 .avatar-preview-wrap {
     position: relative;
-    width: 88px;
-    height: 88px;
+    width: 164px;
+    height: 164px;
     border-radius: 50%;
     background: linear-gradient(135deg, #6366f1, #a855f7);
     color: #ffffff;
-    font-size: 32px;
+    font-size: 56px;
     font-weight: 800;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
     flex-shrink: 0;
-    border: 2px solid rgba(255, 255, 255, 0.4);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    border: 3px solid rgba(255, 255, 255, 0.42);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
     user-select: none;
 }
 
 .avatar-preview-wrap.arrastrable {
     cursor: grab;
+    border-color: #38bdf8;
 }
 
 .avatar-preview-wrap.arrastrable:active {
@@ -1879,32 +1899,50 @@ button:disabled {
 }
 
 .avatar-editor-controles {
-    flex: 1;
-    min-width: 0;
+    width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    align-items: center;
+    gap: 10px;
 }
 
 .avatar-editor-acciones {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 8px;
+    width: 100%;
 }
 
 .avatar-editor-acciones button {
     width: auto;
     margin: 0;
-    padding: 6px 10px;
-    font-size: 12px;
+    padding: 8px 14px;
+    font-size: 12.5px;
 }
 
 .avatar-zoom-row {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 11px;
+    width: 100%;
+    max-width: 240px;
+    font-size: 12px;
     color: #cbd5e1;
+}
+
+.avatar-zoom-step {
+    width: 26px !important;
+    height: 26px;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 50% !important;
+    font-size: 15px !important;
+    font-weight: 700;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .avatar-zoom-row input[type="range"] {
@@ -1912,6 +1950,12 @@ button:disabled {
     margin: 0;
     padding: 0;
     accent-color: #38bdf8;
+}
+
+@media (max-width: 768px) {
+    .perfil-modal-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 /* ========================================================================== */
