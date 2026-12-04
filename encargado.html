@@ -4,8 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Encargado - CyberCaté</title>
-    <link rel="icon" type="image/png" href="0_imagenes/favicon.png?v=20261206">
-    <link rel="stylesheet" href="style.css?v=20261206">
+    <link rel="icon" type="image/png" href="0_imagenes/favicon.png?v=20261210">
+    <link rel="stylesheet" href="style.css?v=20261210">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 <body class="bg-encargado layout-panel" x-data="encargadoApp()" x-cloak>
@@ -340,7 +341,7 @@
             <h2>💼 Historial de Cierres de Caja</h2>
             <div class="tabla-wrapper">
                 <table class="tabla-datos">
-                    <thead><tr><th>ID</th><th>Fecha de Cierre</th><th>Encargado</th><th>Clientes</th><th>Ingreso Total</th></tr></thead>
+                    <thead><tr><th>ID</th><th>Fecha de Cierre</th><th>Encargado</th><th>Clientes</th><th>Ingreso Total</th><th>Boleta</th></tr></thead>
                     <tbody>
                         <template x-for="cierre in historialCierres" :key="cierre.id">
                             <tr>
@@ -349,6 +350,9 @@
                                 <td x-text="cierre.correo"></td>
                                 <td x-text="cierre.clientes"></td>
                                 <td><strong x-text="'$' + (cierre.total || 0).toLocaleString()"></strong></td>
+                                <td>
+                                    <button type="button" class="btn-secundario" style="width: auto; margin: 0; padding: 5px 10px; font-size: 12px;" @click="descargarPDFCierre(cierre)">📄 PDF</button>
+                                </td>
                             </tr>
                         </template>
                     </tbody>
@@ -398,6 +402,34 @@
 
                 <div class="espacio-botones"><button type="submit" class="btn-exito">Aplicar Cambios</button></div>
             </form>
+        </div>
+
+        <!-- Registro en vivo de Pedidos Actualizados -->
+        <div class="tarjeta-trabajo" style="max-width: 680px; margin: 20px auto 0;">
+            <h2>📝 Pedidos Actualizados</h2>
+            <div x-show="pedidosLog.length === 0" class="estado-alerta estado-vacio">Aún no se han registrado pedidos o modificaciones en este turno.</div>
+            <div class="tabla-wrapper" x-show="pedidosLog.length > 0">
+                <table class="tabla-datos">
+                    <thead>
+                        <tr>
+                            <th>Hora</th>
+                            <th>Cliente</th>
+                            <th>PC</th>
+                            <th>Pedido / Cambio</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template x-for="p in pedidosLog" :key="p.id">
+                            <tr>
+                                <td style="font-family: var(--fuente-mono); color: #38bdf8;" x-text="p.horaStr"></td>
+                                <td><strong x-text="p.cliente"></strong></td>
+                                <td style="font-family: var(--fuente-mono);" x-text="p.pc"></td>
+                                <td x-text="p.detalle"></td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </section>
 
@@ -493,10 +525,39 @@
                 <div class="perfil-modal-grid">
                     <div class="perfil-col-izq">
                         <label x-text="t('languageLabel')"></label>
-                        <div class="lang-pill-group" style="width: 100%; justify-content: center; margin-bottom: 6px;">
-                            <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'es' }" @click="cambiarIdiomaVivo('es')">🇪🇸 Español</button>
-                            <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'en' }" @click="cambiarIdiomaVivo('en')">🇺🇸 English</button>
-                            <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'he' }" @click="cambiarIdiomaVivo('he')">🇮🇱 עִבְרִית (Israelí)</button>
+                        <select x-model="configForm.idioma" @change="cambiarIdiomaVivo($event.target.value)" style="margin-bottom: 10px;">
+                            <template x-for="item in (window.CyberI18n ? window.CyberI18n.languages : [])" :key="item.code">
+                                <option :value="item.code" x-text="item.label"></option>
+                            </template>
+                        </select>
+
+                        <!-- Personalización de Mascota Gato -->
+                        <div class="cat-custom-box">
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                                <span style="font-size: 13px; font-weight: 700; color: #fbbf24;">🐾 Personalizar Mi Gato</span>
+                                <canvas x-ref="catPreviewCanvas" width="72" height="72" class="cat-preview-mini"></canvas>
+                            </div>
+                            <div class="grilla-dos-cols" style="margin-top: 8px; gap: 10px;">
+                                <div>
+                                    <label style="font-size: 12px; margin-top: 0;">Pelaje:</label>
+                                    <select x-model="configForm.gatoConfig.color" @change="actualizarPreviewGato()">
+                                        <option value="negro">Negro</option>
+                                        <option value="blanco">Blanco</option>
+                                        <option value="naranja">Naranja</option>
+                                        <option value="tricolor">Tricolor (Manchas)</option>
+                                        <option value="sphynx">Sphynx (Sin pelo)</option>
+                                        <option value="siames">Siamés</option>
+                                    </select>
+                                </div>
+                                <div style="display: flex; flex-direction: column; justify-content: center; gap: 6px;">
+                                    <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin: 0; cursor: pointer;">
+                                        <input type="checkbox" x-model="configForm.gatoConfig.lentes" @change="actualizarPreviewGato()" style="width: auto; margin: 0;"> 😎 Lentes
+                                    </label>
+                                    <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin: 0; cursor: pointer;">
+                                        <input type="checkbox" x-model="configForm.gatoConfig.gorro" @change="actualizarPreviewGato()" style="width: auto; margin: 0;"> 🧢 Gorro
+                                    </label>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="grilla-dos-cols">
@@ -571,7 +632,7 @@
         </div>
     </div>
 
-    <script src="app_common.js?v=20261206"></script>
-    <script src="script_encargado.js?v=20261206"></script>
+    <script src="app_common.js?v=20261210"></script>
+    <script src="script_encargado.js?v=20261210"></script>
 </body>
 </html>

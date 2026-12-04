@@ -83,6 +83,24 @@ function esAdminCeroDoc(doc, rol) {
   return Boolean(doc.isAdminCero) || correo === 'admin0@mail.com' || doc.id === 'ADM-01';
 }
 
+const IDIOMAS_SOPORTADOS = ['es', 'en', 'he', 'zh', 'hi', 'ar', 'fr', 'pt', 'ru', 'ja', 'de'];
+const COLORES_GATO = ['negro', 'blanco', 'naranja', 'tricolor', 'sphynx', 'siames'];
+
+const UBICACION_DEFAULT = {
+  nombre: 'Universidad Diego Portales · FIC',
+  direccion: 'Av. Ejército Libertador 441, Santiago, Chile',
+  mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Facultad+de+Ingenieria+y+Ciencias+Universidad+Diego+Portales+Ejercito+441+Santiago'
+};
+
+function sanitizarGatoConfig(cfg) {
+  const c = cfg && typeof cfg === 'object' ? cfg : {};
+  return {
+    color: COLORES_GATO.includes(c.color) ? c.color : 'negro',
+    lentes: Boolean(c.lentes),
+    gorro: Boolean(c.gorro)
+  };
+}
+
 function sanitizarUsuario(doc, rolOverride) {
   if (!doc) return null;
   const rol = rolOverride || doc.rol || 'cliente';
@@ -97,10 +115,11 @@ function sanitizarUsuario(doc, rolOverride) {
     rol,
     isAdminCero,
     master: Boolean(doc.master || isAdminCero),
-    idioma: ['en', 'he'].includes(doc.idioma) ? doc.idioma : 'es',
+    idioma: IDIOMAS_SOPORTADOS.includes(doc.idioma) ? doc.idioma : 'es',
     fechaNacimiento: doc.fechaNacimiento || '',
     turno: doc.turno || '',
     fotoPerfil: doc.fotoPerfil || '',
+    gatoConfig: sanitizarGatoConfig(doc.gatoConfig),
     activo: doc.activo !== false,
     fechaRegistro: doc.fechaRegistro || null
   };
@@ -339,7 +358,7 @@ app.get('/api/perfil', autenticarJWT, async (req, res) => {
 
 app.put('/api/perfil', autenticarJWT, async (req, res) => {
   try {
-    const { nombre, nickname, idioma, fechaNacimiento, fotoPerfil, passwordActual, passwordNueva } = req.body;
+    const { nombre, nickname, idioma, fechaNacimiento, fotoPerfil, gatoConfig, passwordActual, passwordNueva } = req.body;
     const updates = {};
 
     if (nombre !== undefined) {
@@ -355,10 +374,14 @@ app.put('/api/perfil', autenticarJWT, async (req, res) => {
     }
 
     if (idioma !== undefined) {
-      if (!['es', 'en', 'he'].includes(idioma)) {
-        return res.status(400).json({ mensaje: 'Idioma no soportado (use "es", "en" o "he").' });
+      if (!IDIOMAS_SOPORTADOS.includes(idioma)) {
+        return res.status(400).json({ mensaje: 'Idioma no soportado.' });
       }
       updates.idioma = idioma;
+    }
+
+    if (gatoConfig !== undefined) {
+      updates.gatoConfig = sanitizarGatoConfig(gatoConfig);
     }
 
     if (fechaNacimiento !== undefined) {
@@ -782,13 +805,17 @@ app.get('/api/precios', autenticarJWT, async (req, res) => {
       return res.json({
         tarifas: await obtenerTarifasActuales(),
         catalogo: [],
-        anuncios: { activo: false, modo: 'permanente', titulo: 'Hourtz', url: 'http://184.197.72.83/' },
-        mascota: { activo: true }
+        anuncios: { activo: false, modo: 'permanente', titulo: 'HOURTZ', url: 'http://184.197.72.83/' },
+        mascota: { activo: true },
+        cursorPatita: { activo: true },
+        ubicacion: UBICACION_DEFAULT
       });
     }
     return res.json({
       ...doc,
-      mascota: doc.mascota || { activo: true }
+      mascota: doc.mascota || { activo: true },
+      cursorPatita: doc.cursorPatita || { activo: true },
+      ubicacion: doc.ubicacion || UBICACION_DEFAULT
     });
   } catch (err) {
     return res.status(500).json({ mensaje: 'Error al consultar precios.' });
@@ -838,6 +865,31 @@ async function actualizarPreciosHandler(req, res) {
       };
     }
 
+    if (req.user.isAdminCero && req.body.cursorPatita !== undefined) {
+      const cp = req.body.cursorPatita || {};
+      updates.cursorPatita = {
+        activo: Boolean(cp.activo),
+        actualizadoPor: req.user.correo,
+        fechaActualizacion: new Date()
+      };
+    }
+
+    if (req.user.isAdminCero && req.body.ubicacion !== undefined) {
+      const ub = req.body.ubicacion || {};
+      const nombreUb = String(ub.nombre || UBICACION_DEFAULT.nombre).trim().slice(0, 100);
+      const dirUb = String(ub.direccion || UBICACION_DEFAULT.direccion).trim().slice(0, 180);
+      const customMaps = String(ub.mapsUrl || '').trim();
+      updates.ubicacion = {
+        nombre: nombreUb,
+        direccion: dirUb,
+        mapsUrl: /^https?:\/\//i.test(customMaps)
+          ? customMaps
+          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dirUb || nombreUb)}`,
+        actualizadoPor: req.user.correo,
+        fechaActualizacion: new Date()
+      };
+    }
+
     const existente = await db.collection('precios').findOne({});
     if (existente) {
       const mergedTarifas = updates.tarifas ? { ...(existente.tarifas || {}), ...updates.tarifas } : existente.tarifas;
@@ -845,6 +897,8 @@ async function actualizarPreciosHandler(req, res) {
       if (mergedTarifas) setObj.tarifas = mergedTarifas;
       if (updates.anuncios) setObj.anuncios = updates.anuncios;
       if (updates.mascota) setObj.mascota = updates.mascota;
+      if (updates.cursorPatita) setObj.cursorPatita = updates.cursorPatita;
+      if (updates.ubicacion) setObj.ubicacion = updates.ubicacion;
       await db.collection('precios').updateOne({ _id: existente._id }, { $set: setObj });
     } else {
       await db.collection('precios').updateOne({}, { $set: updates }, { upsert: true });
@@ -855,7 +909,9 @@ async function actualizarPreciosHandler(req, res) {
       mensaje: 'Configuración actualizada correctamente.',
       tarifas: docActualizado.tarifas,
       anuncios: docActualizado.anuncios,
-      mascota: docActualizado.mascota || { activo: true }
+      mascota: docActualizado.mascota || { activo: true },
+      cursorPatita: docActualizado.cursorPatita || { activo: true },
+      ubicacion: docActualizado.ubicacion || UBICACION_DEFAULT
     });
   } catch (error) {
     return res.status(500).json({ mensaje: 'Error al actualizar precios y configuración: ' + error.message });
@@ -1018,6 +1074,27 @@ app.patch('/api/sesiones/:id/modificar', autenticarJWT, requerirRol('encargado',
 
     await db.collection('pcs').updateOne({ _id: pc._id }, { $set: { gato: gatoFinal } });
 
+    const horaPedidoStr = new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const detallesPedidos = [];
+    if (hEx > 0) detallesPedidos.push(`+${hEx} hora(s) extra`);
+    if (bEx > 0) detallesPedidos.push(`+${bEx} bebida(s)`);
+    if (sEx > 0) detallesPedidos.push(`+${sEx} snack(s)`);
+    if (gatoCambio) detallesPedidos.push(gatoCambio === 'QUITAR' ? 'Quitó acompañante' : `Cambio de acompañante a ${gatoFinal}`);
+
+    const registrosLog = detallesPedidos.map((det, idx) => ({
+      id: `PED-${Date.now()}-${idx}`,
+      sesionId: sesion ? sesion.id : pc.sesionId,
+      pc: pcId,
+      cliente: pc.cliente || 'Cliente',
+      detalle: det,
+      horaStr: horaPedidoStr,
+      fecha: new Date()
+    }));
+
+    if (registrosLog.length > 0) {
+      await db.collection('pedidos_log').insertMany(registrosLog);
+    }
+
     if (sesion) {
       await db.collection('sesiones').updateOne(
         { _id: sesion._id },
@@ -1028,9 +1105,18 @@ app.patch('/api/sesiones/:id/modificar', autenticarJWT, requerirRol('encargado',
       );
     }
 
-    return res.json({ mensaje: 'Sesión actualizada correctamente.', gato: gatoFinal, costoExtra });
+    return res.json({ mensaje: 'Sesión actualizada correctamente.', gato: gatoFinal, costoExtra, pedidosAgregados: registrosLog });
   } catch (err) {
     return res.status(500).json({ mensaje: 'Error al modificar la sesión.' });
+  }
+});
+
+app.get('/api/sesiones/pedidos', autenticarJWT, requerirRol('encargado', 'admin'), async (req, res) => {
+  try {
+    const lista = await db.collection('pedidos_log').find({}).sort({ fecha: -1 }).limit(60).toArray();
+    return res.json(lista);
+  } catch {
+    return res.status(500).json({ mensaje: 'Error al consultar historial de pedidos.' });
   }
 });
 

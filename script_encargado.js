@@ -14,12 +14,13 @@ document.addEventListener('alpine:init', () => {
         errorCarga: '',
 
         inicialPerfil: 'E',
-        datosPerfil: { id: '', nombre: '', nickname: '', correo: '', rol: 'encargado', idioma: 'es', fotoPerfil: '' },
-        configForm: { nombre: '', nickname: '', idioma: 'es', fotoPerfil: '', passwordActual: '', passwordNueva: '' },
+        datosPerfil: { id: '', nombre: '', nickname: '', correo: '', rol: 'encargado', idioma: 'es', fotoPerfil: '', gatoConfig: { color: 'negro', lentes: false, gorro: false } },
+        configForm: { nombre: '', nickname: '', idioma: 'es', fotoPerfil: '', passwordActual: '', passwordNueva: '', gatoConfig: { color: 'negro', lentes: false, gorro: false } },
         guardandoPerfil: false,
         errorPerfil: '',
 
         registroClientes: [],
+        pedidosLog: [],
         estadoGatos: [],
         estadoPCs: [],
         agenda: [],
@@ -53,24 +54,32 @@ document.addEventListener('alpine:init', () => {
         },
 
         aplicarPerfilLocal(u) {
-            this.datosPerfil = { ...this.datosPerfil, ...u };
+            this.datosPerfil = {
+                ...this.datosPerfil,
+                ...u,
+                gatoConfig: { color: 'negro', lentes: false, gorro: false, ...(u.gatoConfig || {}) }
+            };
             const base = (u.nickname || u.nombre || u.correo || 'E').trim();
             this.inicialPerfil = base.charAt(0).toUpperCase();
             if (u.idioma) this.lang = window.CyberAuth.setLang(u.idioma);
+            if (window.CyberCatMascot) {
+                window.CyberCatMascot.setCustom(this.datosPerfil.gatoConfig);
+            }
         },
 
         async cargarDatosDesdeAPI() {
             this.cargando = true;
             this.errorCarga = '';
             try {
-                const [resPerfil, resGatos, resPCs, resPrecios, resReservas, resCierres, resSesiones] = await Promise.all([
+                const [resPerfil, resGatos, resPCs, resPrecios, resReservas, resCierres, resSesiones, resPedidos] = await Promise.all([
                     window.apiFetch('/api/perfil'),
                     window.apiFetch('/api/gatos'),
                     window.apiFetch('/api/pcs'),
                     window.apiFetch('/api/precios'),
                     window.apiFetch('/api/reservas'),
                     window.apiFetch('/api/cierres'),
-                    window.apiFetch('/api/sesiones')
+                    window.apiFetch('/api/sesiones'),
+                    window.apiFetch('/api/sesiones/pedidos')
                 ]);
 
                 if (resPerfil.ok && resPerfil.data) {
@@ -86,6 +95,7 @@ document.addEventListener('alpine:init', () => {
                 if (resReservas.ok && Array.isArray(resReservas.data)) this.agenda = resReservas.data;
                 if (resCierres.ok && Array.isArray(resCierres.data)) this.historialCierres = resCierres.data;
                 if (resSesiones.ok && Array.isArray(resSesiones.data)) this.registroClientes = resSesiones.data;
+                if (resPedidos && resPedidos.ok && Array.isArray(resPedidos.data)) this.pedidosLog = resPedidos.data;
             } catch (err) {
                 this.errorCarga = 'Error al cargar datos del servidor.';
             } finally {
@@ -115,7 +125,8 @@ document.addEventListener('alpine:init', () => {
                 idioma: this.lang,
                 fotoPerfil: this.datosPerfil.fotoPerfil || '',
                 passwordActual: '',
-                passwordNueva: ''
+                passwordNueva: '',
+                gatoConfig: { color: 'negro', lentes: false, gorro: false, ...(this.datosPerfil.gatoConfig || {}) }
             };
             this.inicializarAvatarModal();
             this.modalPerfil = true;
@@ -138,7 +149,8 @@ document.addEventListener('alpine:init', () => {
                     nombre: this.configForm.nombre.trim(),
                     nickname: this.configForm.nickname.trim(),
                     idioma: this.configForm.idioma,
-                    fotoPerfil: this.configForm.fotoPerfil || ''
+                    fotoPerfil: this.configForm.fotoPerfil || '',
+                    gatoConfig: this.configForm.gatoConfig
                 };
                 if (this.configForm.passwordNueva) {
                     payload.passwordActual = this.configForm.passwordActual;
@@ -365,6 +377,19 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
+        descargarPDFCierre(cierre) {
+            if (!cierre || !window.CyberPDF) return;
+            window.CyberPDF.descargarReporteCierre(
+                {
+                    fechaStr: cierre.fecha || new Date().toLocaleString(),
+                    encargado: cierre.correo || this.datosPerfil.nombre || 'Turno',
+                    montoTotal: cierre.total || 0
+                },
+                cierre.sesiones || [],
+                this.precios
+            );
+        },
+
         async finalizarCierreCaja() {
             if (this.pcsOcupados.length > 0) {
                 return window.CyberToast.show('Hay sesiones activas. Termina todos los PCs antes de cerrar caja.', 'warning');
@@ -375,10 +400,23 @@ document.addEventListener('alpine:init', () => {
             if (!confirm(`¿Confirmas cierre de caja por $${this.ingresosTotales.toLocaleString()} (${this.totalClientes} clientes)?`)) {
                 return;
             }
+            const sesionesSnapshot = [...this.registroClientes];
+            const montoTotalSnapshot = this.ingresosTotales;
             try {
                 const { ok, data } = await window.apiFetch('/api/cierres', { method: 'POST' });
                 if (ok) {
-                    window.CyberToast.show(data.mensaje || 'Cierre de caja completado.', 'success');
+                    if (window.CyberPDF) {
+                        window.CyberPDF.descargarReporteCierre(
+                            {
+                                fechaStr: new Date().toLocaleString(),
+                                encargado: this.datosPerfil.nombre || this.datosPerfil.correo || 'Encargado',
+                                montoTotal: montoTotalSnapshot
+                            },
+                            sesionesSnapshot,
+                            this.precios
+                        );
+                    }
+                    window.CyberToast.show(data.mensaje || 'Cierre de caja completado y PDF descargado.', 'success');
                     await this.cargarDatosDesdeAPI();
                     this.volverAlMenu();
                 } else {

@@ -14,8 +14,8 @@ document.addEventListener('alpine:init', () => {
         errorCarga: '',
 
         inicialPerfil: 'A',
-        datosPerfil: { id: '', nombre: '', nickname: '', correo: '', rol: 'admin', isAdminCero: false, idioma: 'es', fotoPerfil: '' },
-        configForm: { nombre: '', nickname: '', idioma: 'es', fotoPerfil: '', passwordActual: '', passwordNueva: '' },
+        datosPerfil: { id: '', nombre: '', nickname: '', correo: '', rol: 'admin', isAdminCero: false, idioma: 'es', fotoPerfil: '', gatoConfig: { color: 'negro', lentes: false, gorro: false } },
+        configForm: { nombre: '', nickname: '', idioma: 'es', fotoPerfil: '', passwordActual: '', passwordNueva: '', gatoConfig: { color: 'negro', lentes: false, gorro: false } },
         guardandoPerfil: false,
         errorPerfil: '',
 
@@ -27,6 +27,12 @@ document.addEventListener('alpine:init', () => {
         precios: { horaBase: 2500, horaExtra: 1000, gatoBase: 0, gatoExtra: 1500, bebida: 1200, snack: 800, imprimir: 150 },
         anuncios: { activo: false, modo: 'permanente', titulo: 'Hourtz', url: 'http://184.197.72.83/' },
         mascota: { activo: true },
+        ubicacion: {
+            nombre: 'Universidad Diego Portales · FIC',
+            direccion: 'Av. Ejército Libertador 441, Santiago, Chile',
+            mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Universidad+Diego+Portales+Facultad+de+Ingenieria+y+Ciencias+Santiago'
+        },
+        cursorPatita: { activo: false },
         cuentasSistema: [],
         inventarioGatos: [],
 
@@ -51,10 +57,17 @@ document.addEventListener('alpine:init', () => {
         },
 
         aplicarPerfilLocal(u) {
-            this.datosPerfil = { ...this.datosPerfil, ...u };
+            this.datosPerfil = {
+                ...this.datosPerfil,
+                ...u,
+                gatoConfig: { color: 'negro', lentes: false, gorro: false, ...(u.gatoConfig || {}) }
+            };
             const base = (u.nickname || u.nombre || u.correo || 'A').trim();
             this.inicialPerfil = base.charAt(0).toUpperCase();
             if (u.idioma) this.lang = window.CyberAuth.setLang(u.idioma);
+            if (window.CyberCatMascot) {
+                window.CyberCatMascot.setCustom(this.datosPerfil.gatoConfig);
+            }
         },
 
         async cargarDatosDesdeAPI() {
@@ -81,6 +94,12 @@ document.addEventListener('alpine:init', () => {
                     }
                     if (resPrecios.data.mascota) {
                         this.mascota = { ...this.mascota, ...resPrecios.data.mascota };
+                    }
+                    if (resPrecios.data.ubicacion) {
+                        this.ubicacion = { ...this.ubicacion, ...resPrecios.data.ubicacion };
+                    }
+                    if (resPrecios.data.cursorPatita) {
+                        this.cursorPatita = { ...this.cursorPatita, ...resPrecios.data.cursorPatita };
                     }
                     window.CyberCatMascot.setEnabled(this.mascota.activo);
                 }
@@ -145,7 +164,8 @@ document.addEventListener('alpine:init', () => {
                 idioma: this.lang,
                 fotoPerfil: this.datosPerfil.fotoPerfil || '',
                 passwordActual: '',
-                passwordNueva: ''
+                passwordNueva: '',
+                gatoConfig: { color: 'negro', lentes: false, gorro: false, ...(this.datosPerfil.gatoConfig || {}) }
             };
             this.inicializarAvatarModal();
             this.modalPerfil = true;
@@ -168,7 +188,8 @@ document.addEventListener('alpine:init', () => {
                     nombre: this.configForm.nombre.trim(),
                     nickname: this.configForm.nickname.trim(),
                     idioma: this.configForm.idioma,
-                    fotoPerfil: this.configForm.fotoPerfil || ''
+                    fotoPerfil: this.configForm.fotoPerfil || '',
+                    gatoConfig: this.configForm.gatoConfig
                 };
                 if (this.configForm.passwordNueva) {
                     payload.passwordActual = this.configForm.passwordActual;
@@ -252,17 +273,24 @@ document.addEventListener('alpine:init', () => {
         // --- 2. Gestión de Precios y Anuncios ---
         async guardarPrecios() {
             try {
+                const bodyPayload = {
+                    tarifas: this.precios,
+                    anuncios: this.anuncios,
+                    mascota: this.mascota
+                };
+                if (this.datosPerfil.isAdminCero) {
+                    bodyPayload.ubicacion = this.ubicacion;
+                    bodyPayload.cursorPatita = this.cursorPatita;
+                }
                 const { ok, data } = await window.apiFetch('/api/precios', {
                     method: 'POST',
-                    body: JSON.stringify({
-                        tarifas: this.precios,
-                        anuncios: this.anuncios,
-                        mascota: this.mascota
-                    })
+                    body: JSON.stringify(bodyPayload)
                 });
                 if (ok) {
                     if (data.anuncios) this.anuncios = { ...this.anuncios, ...data.anuncios };
                     if (data.mascota) this.mascota = { ...this.mascota, ...data.mascota };
+                    if (data.ubicacion) this.ubicacion = { ...this.ubicacion, ...data.ubicacion };
+                    if (data.cursorPatita) this.cursorPatita = { ...this.cursorPatita, ...data.cursorPatita };
                     window.CyberCatMascot.setEnabled(this.mascota.activo);
                     window.CyberToast.show(data.mensaje || 'Precios y configuración guardados correctamente.', 'success');
                 } else {

@@ -14,8 +14,8 @@ document.addEventListener('alpine:init', () => {
         errorCarga: '',
 
         inicialPerfil: 'C',
-        datosPerfil: { id: '', nombre: '', nickname: '', correo: '', rol: 'cliente', fechaNacimiento: '', idioma: 'es', fotoPerfil: '' },
-        configForm: { nombre: '', nickname: '', idioma: 'es', fechaNacimiento: '', fotoPerfil: '', passwordActual: '', passwordNueva: '' },
+        datosPerfil: { id: '', nombre: '', nickname: '', correo: '', rol: 'cliente', fechaNacimiento: '', idioma: 'es', fotoPerfil: '', gatoConfig: { color: 'negro', lentes: false, gorro: false } },
+        configForm: { nombre: '', nickname: '', idioma: 'es', fechaNacimiento: '', fotoPerfil: '', passwordActual: '', passwordNueva: '', gatoConfig: { color: 'negro', lentes: false, gorro: false } },
         guardandoPerfil: false,
         errorPerfil: '',
 
@@ -25,6 +25,18 @@ document.addEventListener('alpine:init', () => {
         misReservas: [],
         precios: { horaBase: 2500, horaExtra: 1000, gatoBase: 0, gatoExtra: 1500, bebida: 1200, snack: 800, imprimir: 150 },
         anuncios: { activo: false, modo: 'permanente', titulo: 'HOURTZ', url: 'http://184.197.72.83/' },
+        ubicacion: {
+            nombre: 'Universidad Diego Portales · FIC',
+            direccion: 'Av. Ejército Libertador 441, Santiago, Chile',
+            mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Universidad+Diego+Portales+Facultad+de+Ingenieria+y+Ciencias+Santiago'
+        },
+        cursorPatita: { activo: false },
+        ultimaReservaConfirmada: null,
+        chatGatoAbierto: false,
+        textoChatGato: '',
+        mensajesChatGato: [
+            { autor: 'gato', texto: 'Miau~ 🐾 ¡Hola! Escríbeme lo que quieras y te responderé en idioma michi.' }
+        ],
         imagenesAnuncio: [
             '0_imagenes/anuncio_vertical.jpg',
             '0_imagenes/anuncio_2.jpg',
@@ -63,6 +75,13 @@ document.addEventListener('alpine:init', () => {
                         if (res.data.mascota) {
                             window.CyberCatMascot.setEnabled(res.data.mascota.activo);
                         }
+                        if (res.data.ubicacion) {
+                            this.ubicacion = { ...this.ubicacion, ...res.data.ubicacion };
+                        }
+                        if (res.data.cursorPatita) {
+                            this.cursorPatita = { ...this.cursorPatita, ...res.data.cursorPatita };
+                            if (window.CyberPawCursor) window.CyberPawCursor.setEnabled(this.cursorPatita.activo);
+                        }
                     }
                     if (this.vista === 'sec-catalogo' || this.gatoSeleccionadoId) {
                         const resGatos = await window.apiFetch('/api/gatos', { skipAuthRedirect: true });
@@ -86,12 +105,19 @@ document.addEventListener('alpine:init', () => {
         },
 
         aplicarPerfilLocal(u) {
-            this.datosPerfil = { ...this.datosPerfil, ...u };
+            this.datosPerfil = {
+                ...this.datosPerfil,
+                ...u,
+                gatoConfig: { color: 'negro', lentes: false, gorro: false, ...(u.gatoConfig || {}) }
+            };
             const baseNombre = (u.nickname || u.nombre || u.correo || 'C').trim();
             this.inicialPerfil = baseNombre.charAt(0).toUpperCase();
             this.reserva.nombre = u.nombre || '';
             if (u.idioma) {
                 this.lang = window.CyberAuth.setLang(u.idioma);
+            }
+            if (window.CyberCatMascot) {
+                window.CyberCatMascot.setCustom(this.datosPerfil.gatoConfig);
             }
         },
 
@@ -117,6 +143,13 @@ document.addEventListener('alpine:init', () => {
                     if (resPrecios.data.anuncios) {
                         this.anuncios = { ...this.anuncios, ...resPrecios.data.anuncios };
                         this.gestionarCicloAnuncios();
+                    }
+                    if (resPrecios.data.ubicacion) {
+                        this.ubicacion = { ...this.ubicacion, ...resPrecios.data.ubicacion };
+                    }
+                    if (resPrecios.data.cursorPatita) {
+                        this.cursorPatita = { ...this.cursorPatita, ...resPrecios.data.cursorPatita };
+                        if (window.CyberPawCursor) window.CyberPawCursor.setEnabled(this.cursorPatita.activo);
                     }
                     window.CyberCatMascot.setEnabled(resPrecios.data.mascota ? resPrecios.data.mascota.activo : true);
                 }
@@ -288,7 +321,8 @@ document.addEventListener('alpine:init', () => {
                 fechaNacimiento: this.datosPerfil.fechaNacimiento || '',
                 fotoPerfil: this.datosPerfil.fotoPerfil || '',
                 passwordActual: '',
-                passwordNueva: ''
+                passwordNueva: '',
+                gatoConfig: { color: 'negro', lentes: false, gorro: false, ...(this.datosPerfil.gatoConfig || {}) }
             };
             this.inicializarAvatarModal();
             this.modalPerfil = true;
@@ -315,7 +349,8 @@ document.addEventListener('alpine:init', () => {
                     nickname: this.configForm.nickname.trim(),
                     idioma: this.configForm.idioma,
                     fechaNacimiento: this.configForm.fechaNacimiento,
-                    fotoPerfil: this.configForm.fotoPerfil || ''
+                    fotoPerfil: this.configForm.fotoPerfil || '',
+                    gatoConfig: this.configForm.gatoConfig
                 };
                 if (this.configForm.passwordNueva) {
                     payload.passwordActual = this.configForm.passwordActual;
@@ -364,6 +399,7 @@ document.addEventListener('alpine:init', () => {
 
                 if (ok && data.reserva) {
                     this.misReservas.unshift(data.reserva);
+                    this.ultimaReservaConfirmada = { ...data.reserva, pagada: false };
                     this.mensajeReserva = data.mensaje;
                     window.CyberToast.show(data.mensaje, 'success');
                     this.reserva = {
@@ -415,11 +451,56 @@ document.addEventListener('alpine:init', () => {
             this.gatoSeleccionadoId = gato.id;
         },
 
+        get mapsEmbedUrl() {
+            const q = encodeURIComponent(this.ubicacion.direccion || this.ubicacion.nombre || 'Universidad Diego Portales Facultad de Ingenieria');
+            return `https://maps.google.com/maps?q=${q}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
+        },
+
+        simularPagoReserva() {
+            if (!this.ultimaReservaConfirmada) return;
+            this.ultimaReservaConfirmada.pagada = true;
+            window.CyberToast.show('💳 Pago confirmado (simulado). ¡Descarga tu boleto PDF con QR!', 'success');
+        },
+
+        descargarBoletoPDF(res) {
+            if (!res) return;
+            if (window.CyberPDF && typeof window.CyberPDF.descargarBoletoReserva === 'function') {
+                window.CyberPDF.descargarBoletoReserva(res);
+            } else {
+                window.CyberToast.show('El módulo PDF aún se está cargando.', 'warning');
+            }
+        },
+
+        enviarMensajeGato() {
+            const txt = (this.textoChatGato || '').trim();
+            if (!txt) return;
+            this.mensajesChatGato.push({ autor: 'yo', texto: txt });
+            this.textoChatGato = '';
+            const respuestas = [
+                'Miau 🐾',
+                'Miau, miau miau 😺',
+                'Miau~ purrrr... miau 🧶',
+                'Miau miau! (traducción: quiero caricias) 🐾',
+                'Miau... miau miau miau 🐟',
+                'Prrrr miau! 😸'
+            ];
+            const resp = respuestas[Math.floor(Math.random() * respuestas.length)];
+            setTimeout(() => {
+                this.mensajesChatGato.push({ autor: 'gato', texto: resp });
+                this.$nextTick(() => {
+                    const el = this.$refs && this.$refs.chatGatoMsgs;
+                    if (el) el.scrollTop = el.scrollHeight;
+                });
+            }, 300);
+        },
+
         reservarConGato(gato) {
             if (!gato) return;
-            this.reserva.gato = gato.nombre;
             this.gatoSeleccionadoId = null;
-            this.abrirSeccion('sec-agendar', this.t('menuBook'));
+            this.abrirSeccion('sec-agendar-hora', this.t('menuBook'));
+            this.$nextTick(() => {
+                this.reserva.gato = gato.nombre;
+            });
         },
 
         obtenerFotoGato(gato) {

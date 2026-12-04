@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin - CyberCaté</title>
-    <link rel="icon" type="image/png" href="0_imagenes/favicon.png?v=20261206">
-    <link rel="stylesheet" href="style.css?v=20261206">
+    <link rel="icon" type="image/png" href="0_imagenes/favicon.png?v=20261210">
+    <link rel="stylesheet" href="style.css?v=20261210">
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 <body class="bg-admin layout-panel" x-data="adminApp()" x-cloak>
@@ -199,7 +199,29 @@
                                 <input type="checkbox" x-model="mascota.activo" style="width: auto; margin: 0;"> Habilitar para todos (Cliente, Encargado y Admin)
                             </label>
                         </div>
-                        <small style="color: #94a3b8; font-size: 11px; margin-top: 6px;">El gatito camina por el borde inferior, duerme (Zzz) y reacciona al hacerle clic.</small>
+                        <small style="color: #94a3b8; font-size: 11px; margin-top: 6px;">El gatito camina por el borde inferior, duerme (Zzz) y se puede agarrar y lanzar.</small>
+                    </div>
+
+                    <!-- Controles Exclusivos Admin Cero: Cursor Patita + Ubicación -->
+                    <div x-show="datosPerfil.isAdminCero" style="background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(168, 85, 247, 0.4); border-radius: 12px; padding: 14px; grid-column: 1 / -1;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px;">
+                            <label style="color: #d8b4fe; font-weight: 700; margin: 0;">⚡ Controles Exclusivos Admin Cero</label>
+                            <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #f8fafc; cursor: pointer; margin: 0;">
+                                <input type="checkbox" x-model="cursorPatita.activo" style="width: auto; margin: 0;"> 🐾 Cursor Patita de Gato en Clientes
+                            </label>
+                        </div>
+                        <div class="grilla-dos-cols" style="margin-top: 8px;">
+                            <div>
+                                <label style="font-size: 12px; color: #cbd5e1;">📍 Nombre del Local (Mapa Clientes):</label>
+                                <input type="text" x-model="ubicacion.nombre" placeholder="Universidad Diego Portales · FIC">
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; color: #cbd5e1;">Dirección:</label>
+                                <input type="text" x-model="ubicacion.direccion" placeholder="Av. Ejército Libertador 441, Santiago">
+                            </div>
+                        </div>
+                        <label style="font-size: 12px; color: #cbd5e1;">Enlace Google Maps:</label>
+                        <input type="url" x-model="ubicacion.mapsUrl" placeholder="https://www.google.com/maps/...">
                     </div>
                 </div>
                 <div class="espacio-botones"><button type="submit" class="btn-exito">Guardar Cambios</button></div>
@@ -405,10 +427,39 @@
                 <div class="perfil-modal-grid">
                     <div class="perfil-col-izq">
                         <label x-text="t('languageLabel')"></label>
-                        <div class="lang-pill-group" style="width: 100%; justify-content: center; margin-bottom: 6px;">
-                            <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'es' }" @click="cambiarIdiomaVivo('es')">🇪🇸 Español</button>
-                            <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'en' }" @click="cambiarIdiomaVivo('en')">🇺🇸 English</button>
-                            <button type="button" class="lang-pill-btn" style="flex: 1;" :class="{ activo: configForm.idioma === 'he' }" @click="cambiarIdiomaVivo('he')">🇮🇱 עִבְרִית (Israelí)</button>
+                        <select x-model="configForm.idioma" @change="cambiarIdiomaVivo($event.target.value)" style="margin-bottom: 10px;">
+                            <template x-for="item in (window.CyberI18n ? window.CyberI18n.languages : [])" :key="item.code">
+                                <option :value="item.code" x-text="item.label"></option>
+                            </template>
+                        </select>
+
+                        <!-- Personalización de Mascota Gato -->
+                        <div class="cat-custom-box">
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                                <span style="font-size: 13px; font-weight: 700; color: #fbbf24;">🐾 Personalizar Mi Gato</span>
+                                <canvas x-ref="catPreviewCanvas" width="72" height="72" class="cat-preview-mini"></canvas>
+                            </div>
+                            <div class="grilla-dos-cols" style="margin-top: 8px; gap: 10px;">
+                                <div>
+                                    <label style="font-size: 12px; margin-top: 0;">Pelaje:</label>
+                                    <select x-model="configForm.gatoConfig.color" @change="actualizarPreviewGato()">
+                                        <option value="negro">Negro</option>
+                                        <option value="blanco">Blanco</option>
+                                        <option value="naranja">Naranja</option>
+                                        <option value="tricolor">Tricolor (Manchas)</option>
+                                        <option value="sphynx">Sphynx (Sin pelo)</option>
+                                        <option value="siames">Siamés</option>
+                                    </select>
+                                </div>
+                                <div style="display: flex; flex-direction: column; justify-content: center; gap: 6px;">
+                                    <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin: 0; cursor: pointer;">
+                                        <input type="checkbox" x-model="configForm.gatoConfig.lentes" @change="actualizarPreviewGato()" style="width: auto; margin: 0;"> 😎 Lentes
+                                    </label>
+                                    <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin: 0; cursor: pointer;">
+                                        <input type="checkbox" x-model="configForm.gatoConfig.gorro" @change="actualizarPreviewGato()" style="width: auto; margin: 0;"> 🧢 Gorro
+                                    </label>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="grilla-dos-cols">
@@ -483,7 +534,7 @@
         </div>
     </div>
 
-    <script src="app_common.js?v=20261206"></script>
-    <script src="script_admin.js?v=20261206"></script>
+    <script src="app_common.js?v=20261210"></script>
+    <script src="script_admin.js?v=20261210"></script>
 </body>
 </html>

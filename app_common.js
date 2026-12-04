@@ -44,17 +44,19 @@ window.CyberAuth = {
         localStorage.removeItem(this.USER_KEY);
     },
 
+    SUPPORTED_LANGS: ['es', 'en', 'he', 'zh', 'hi', 'ar', 'fr', 'pt', 'ru', 'ja', 'de'],
+
     getLang() {
         const l = localStorage.getItem(this.LANG_KEY);
-        return (l === 'en' || l === 'he') ? l : 'es';
+        return this.SUPPORTED_LANGS.includes(l) ? l : 'es';
     },
 
     setLang(lang) {
-        const clean = (lang === 'en' || lang === 'he') ? lang : 'es';
+        const clean = this.SUPPORTED_LANGS.includes(lang) ? lang : 'es';
         localStorage.setItem(this.LANG_KEY, clean);
-        if (clean === 'he') {
+        if (clean === 'he' || clean === 'ar') {
             document.documentElement.setAttribute('dir', 'rtl');
-            document.documentElement.setAttribute('lang', 'he');
+            document.documentElement.setAttribute('lang', clean);
         } else {
             document.documentElement.setAttribute('dir', 'ltr');
             document.documentElement.setAttribute('lang', clean);
@@ -499,8 +501,190 @@ window.CyberI18n = {
             snakeGameOver: 'המשחק נגמר!',
             snakeRestart: 'שחק שוב',
             snakeControlsHint: 'השתמש בחצים או WASD · רווח/P להשהיה'
+        },
+        zh: {
+            brand: 'CyberCaté', portalSubtitle: '系统访问门户', loginTab: '登录', registerTab: '注册账户',
+            emailLabel: '电子邮箱', passwordLabel: '密码', loginBtn: '进入系统',
+            registerTitle: '创建新客户账户', fullNameLabel: '全名', nicknameOptional: '昵称（可选）',
+            birthdayOptional: '出生日期（可选，生日享8折）', registerBtn: '注册账户',
+            settings: '设置', logout: '退出登录', profileTitle: '个人资料设置',
+            languageLabel: '界面语言', nicknameLabel: '昵称', ownerNameLabel: '姓名',
+            linkedEmailLabel: '绑定邮箱', saveSettingsBtn: '保存设置', closeBtn: '关闭', copyBtn: '复制',
+            changePasswordToggle: '修改密码（可选）', currentPasswordLabel: '当前密码', newPasswordLabel: '新密码',
+            clientRole: '客户', welcomeBack: '你好，', menuBook: '预约时间', menuBookDesc: '预订电脑、时间和陪伴猫咪',
+            menuMyBookings: '我的预约', menuMyBookingsDesc: '查看预约历史和状态',
+            menuCatalog: '猫咪与价格', menuCatalogDesc: '了解可用猫咪和完整价目表',
+            bookingTitle: '在 CyberCaté 预约', confirmBookingBtn: '确认预约',
+            myBookingsTitle: '我的预约记录', catalogCatsTitle: '我们的陪伴猫咪', catalogPricesTitle: 'CyberCaté 官方菜单与价目表',
+            staffRole: '值班管理员', modPcStatus: '电脑状态', modAddClient: '添加客户', modCompanions: '陪伴猫咪状态',
+            modHistory: '班次记录', modModifySession: '修改会话', modBookings: '预约列表', modCashClose: '结账',
+            adminRole: '系统管理员', adminZeroBadge: '超级管理员 · 全部权限',
+            modAdminPcs: '电脑设备管理', modAdminPrices: '价格与全局设置', modAdminAccounts: '账户管理', modAdminCats: '猫咪管理',
+            snakeTitle: '神秘贪吃蛇', snakeScore: '得分', snakeHighScore: '最高分', snakeLevel: '等级',
+            snakePaused: '已暂停', snakeGameOver: '游戏结束！', snakeRestart: '再玩一次', snakeControlsHint: '使用方向键或 WASD'
+        },
+        hi: {
+            brand: 'CyberCaté', portalSubtitle: 'सिस्टम एक्सेस पोर्टल', loginTab: 'लॉगिन', registerTab: 'पंजीकरण',
+            emailLabel: 'ईमेल पता', passwordLabel: 'पासवर्ड', loginBtn: 'सिस्टम में प्रवेश करें',
+            registerTitle: 'नया ग्राहक खाता बनाएं', fullNameLabel: 'पूरा नाम', nicknameOptional: 'उपनाम (वैकल्पिक)',
+            birthdayOptional: 'जन्म तिथि (20% छूट के लिए)', registerBtn: 'खाता पंजीकृत करें',
+            settings: 'सेटिंग्स', logout: 'लॉग आउट', profileTitle: 'प्रोफ़ाइल सेटिंग्स',
+            languageLabel: 'इंटरफ़ेस भाषा', nicknameLabel: 'उपनाम', ownerNameLabel: 'नाम',
+            linkedEmailLabel: 'लिंक किया गया ईमेल', saveSettingsBtn: 'सेटिंग्स सहेजें', closeBtn: 'बंद करें', copyBtn: 'कॉपी',
+            changePasswordToggle: 'पासवर्ड बदलें (वैकल्पिक)', currentPasswordLabel: 'वर्तमान पासवर्ड', newPasswordLabel: 'नया पासवर्ड',
+            clientRole: 'ग्राहक', welcomeBack: 'नमस्ते,', menuBook: 'समय बुक करें', menuBookDesc: 'पीसी, समय और साथी बिल्ली आरक्षित करें',
+            menuMyBookings: 'मेरी बुकिंग', menuMyBookingsDesc: 'बुकिंग इतिहास और स्थिति देखें',
+            menuCatalog: 'बिल्लियाँ और दरें', menuCatalogDesc: 'उपलब्ध बिल्लियाँ और सेवा मूल्य जानें',
+            bookingTitle: 'CyberCaté में स्थान आरक्षित करें', confirmBookingBtn: 'बुकिंग की पुष्टि करें',
+            myBookingsTitle: 'मेरी पंजीकृत बुकिंग', catalogCatsTitle: 'हमारी साथी बिल्लियाँ', catalogPricesTitle: 'आधिकारिक मेनू और दरें',
+            staffRole: 'शिफ्ट प्रभारी', modPcStatus: 'पीसी स्थिति', modAddClient: 'ग्राहक जोड़ें', modCompanions: 'बिल्लियों की स्थिति',
+            modHistory: 'शिफ्ट इतिहास', modModifySession: 'सत्र संशोधित करें', modBookings: 'बुकिंग सूची', modCashClose: 'कैश क्लोज़',
+            adminRole: 'प्रशासक', adminZeroBadge: 'एडमिन ज़ीरो · पूर्ण एक्सेस',
+            modAdminPcs: 'पीसी प्रबंधन', modAdminPrices: 'मूल्य और सेटिंग्स', modAdminAccounts: 'खाता प्रबंधन', modAdminCats: 'बिल्ली प्रबंधन',
+            snakeTitle: 'सीक्रेट साइबर-स्नेक', snakeScore: 'स्कोर', snakeHighScore: 'रिकॉर्ड', snakeLevel: 'स्तर',
+            snakePaused: 'गेम रुका', snakeGameOver: 'गेम ओवर!', snakeRestart: 'फिर से खेलें', snakeControlsHint: 'तीर कुंजी या WASD का उपयोग करें'
+        },
+        ar: {
+            brand: 'CyberCaté', portalSubtitle: 'بوابة الدخول إلى النظام', loginTab: 'تسجيل الدخول', registerTab: 'إنشاء حساب',
+            emailLabel: 'البريد الإلكتروني', passwordLabel: 'كلمة المرور', loginBtn: 'دخول النظام',
+            registerTitle: 'إنشاء حساب عميل جديد', fullNameLabel: 'الاسم الكامل', nicknameOptional: 'اللقب (اختياري)',
+            birthdayOptional: 'تاريخ الميلاد (خصم 20%)', registerBtn: 'تسجيل الحساب',
+            settings: 'الإعدادات', logout: 'تسجيل الخروج', profileTitle: 'إعدادات الملف الشخصي',
+            languageLabel: 'لغة الواجهة', nicknameLabel: 'اللقب', ownerNameLabel: 'الاسم',
+            linkedEmailLabel: 'البريد المرتبط', saveSettingsBtn: 'حفظ الإعدادات', closeBtn: 'إغلاق', copyBtn: 'نسخ',
+            changePasswordToggle: 'تغيير كلمة المرور', currentPasswordLabel: 'كلمة المرور الحالية', newPasswordLabel: 'كلمة المرور الجديدة',
+            clientRole: 'عميل', welcomeBack: 'مرحباً،', menuBook: 'احجز وقتاً', menuBookDesc: 'احجز جهاز كمبيوتر وقطة مرافقة',
+            menuMyBookings: 'حجوزاتي', menuMyBookingsDesc: 'عرض سجل وحالة الحجوزات',
+            menuCatalog: 'القطط والأسعار', menuCatalogDesc: 'تعرف على القطط المتاحة وقائمة الأسعار',
+            bookingTitle: 'احجز مكانك في CyberCaté', confirmBookingBtn: 'تأكيد الحجز',
+            myBookingsTitle: 'حجوزاتي المسجلة', catalogCatsTitle: 'قططنا المرافقة', catalogPricesTitle: 'القائمة والأسعار الرسمية',
+            staffRole: 'مسؤول المناوبة', modPcStatus: 'حالة الأجهزة', modAddClient: 'إضافة عميل', modCompanions: 'حالة القطط',
+            modHistory: 'سجل المناوبة', modModifySession: 'تعديل الجلسة', modBookings: 'قائمة الحجوزات', modCashClose: 'إغلاق الصندوق',
+            adminRole: 'المدير', adminZeroBadge: 'أدمن زيرو · صلاحية كاملة',
+            modAdminPcs: 'إدارة الأجهزة', modAdminPrices: 'الأسعار والإعدادات', modAdminAccounts: 'إدارة الحسابات', modAdminCats: 'إدارة القطط',
+            snakeTitle: 'لعبة الثعبان السرية', snakeScore: 'النقاط', snakeHighScore: 'الأعلى', snakeLevel: 'المستوى',
+            snakePaused: 'متوقف مؤقتاً', snakeGameOver: 'انتهت اللعبة!', snakeRestart: 'العب مجدداً', snakeControlsHint: 'استخدم الأسهم أو WASD'
+        },
+        fr: {
+            brand: 'CyberCaté', portalSubtitle: 'Portail d’Accès', loginTab: 'Connexion', registerTab: 'Créer un compte',
+            emailLabel: 'E-mail', passwordLabel: 'Mot de passe', loginBtn: 'Accéder au système',
+            registerTitle: 'Créer un compte client', fullNameLabel: 'Nom complet', nicknameOptional: 'Pseudo (optionnel)',
+            birthdayOptional: 'Date de naissance (-20% anniversaire)', registerBtn: 'S’inscrire',
+            settings: 'Paramètres', logout: 'Déconnexion', profileTitle: 'Paramètres du profil',
+            languageLabel: 'Langue de l’interface', nicknameLabel: 'Pseudo', ownerNameLabel: 'Nom complet',
+            linkedEmailLabel: 'E-mail lié', saveSettingsBtn: 'Enregistrer', closeBtn: 'Fermer', copyBtn: 'Copier',
+            changePasswordToggle: 'Changer le mot de passe', currentPasswordLabel: 'Mot de passe actuel', newPasswordLabel: 'Nouveau mot de passe',
+            clientRole: 'Client', welcomeBack: 'Bonjour,', menuBook: 'Réserver', menuBookDesc: 'Réservez votre PC, horaire et chat',
+            menuMyBookings: 'Mes Réservations', menuMyBookingsDesc: 'Consulter l’historique et le statut',
+            menuCatalog: 'Chats et Tarifs', menuCatalogDesc: 'Découvrez nos chats et la carte complète',
+            bookingTitle: 'Réserver chez CyberCaté', confirmBookingBtn: 'Confirmer la réservation',
+            myBookingsTitle: 'Mes réservations', catalogCatsTitle: 'Nos chats compagnons', catalogPricesTitle: 'Carte et Tarifs CyberCaté',
+            staffRole: 'Responsable', modPcStatus: 'État des PC', modAddClient: 'Ajouter un client', modCompanions: 'État des chats',
+            modHistory: 'Historique', modModifySession: 'Modifier la session', modBookings: 'Réservations', modCashClose: 'Clôture de caisse',
+            adminRole: 'Administrateur', adminZeroBadge: 'Admin Zéro · Accès Total',
+            modAdminPcs: 'Gestion des PC', modAdminPrices: 'Tarifs et Paramètres', modAdminAccounts: 'Gestion des comptes', modAdminCats: 'Gestion des chats',
+            snakeTitle: 'Cyber-Snake Secret', snakeScore: 'Score', snakeHighScore: 'Record', snakeLevel: 'Niveau',
+            snakePaused: 'En pause', snakeGameOver: 'Partie terminée !', snakeRestart: 'Rejouer', snakeControlsHint: 'Flèches ou WASD'
+        },
+        pt: {
+            brand: 'CyberCaté', portalSubtitle: 'Portal de Acesso ao Sistema', loginTab: 'Entrar', registerTab: 'Criar Conta',
+            emailLabel: 'E-mail', passwordLabel: 'Senha', loginBtn: 'Entrar no Sistema',
+            registerTitle: 'Criar Nova Conta de Cliente', fullNameLabel: 'Nome Completo', nicknameOptional: 'Apelido (opcional)',
+            birthdayOptional: 'Data de Nascimento (20% OFF aniversário)', registerBtn: 'Registrar Conta',
+            settings: 'Configurações', logout: 'Sair', profileTitle: 'Configurações de Perfil',
+            languageLabel: 'Idioma da interface', nicknameLabel: 'Apelido', ownerNameLabel: 'Nome',
+            linkedEmailLabel: 'E-mail vinculado', saveSettingsBtn: 'Salvar Configurações', closeBtn: 'Fechar', copyBtn: 'Copiar',
+            changePasswordToggle: 'Alterar senha (opcional)', currentPasswordLabel: 'Senha atual', newPasswordLabel: 'Nova senha',
+            clientRole: 'Cliente', welcomeBack: 'Olá,', menuBook: 'Agendar Horário', menuBookDesc: 'Reserve seu PC, horário e gato',
+            menuMyBookings: 'Minhas Reservas', menuMyBookingsDesc: 'Veja o histórico e status',
+            menuCatalog: 'Gatos e Tarifas', menuCatalogDesc: 'Conheça nossos gatos e o cardápio completo',
+            bookingTitle: 'Agendar no CyberCaté', confirmBookingBtn: 'Confirmar Reserva',
+            myBookingsTitle: 'Minhas Reservas', catalogCatsTitle: 'Nossos Gatos Acompanhantes', catalogPricesTitle: 'Menu e Tarifas Oficiais',
+            staffRole: 'Gerente de Turno', modPcStatus: 'Status dos PCs', modAddClient: 'Adicionar Cliente', modCompanions: 'Status dos Gatos',
+            modHistory: 'Histórico do Turno', modModifySession: 'Modificar Sessão', modBookings: 'Lista de Reservas', modCashClose: 'Fechar Caixa',
+            adminRole: 'Administrador', adminZeroBadge: 'Admin Zero · Acesso Total',
+            modAdminPcs: 'Gestão de PCs', modAdminPrices: 'Preços e Configurações', modAdminAccounts: 'Gestão de Contas', modAdminCats: 'Gestão de Gatos',
+            snakeTitle: 'Cyber-Snake Secreto', snakeScore: 'Pontos', snakeHighScore: 'Recorde', snakeLevel: 'Nível',
+            snakePaused: 'Jogo Pausado', snakeGameOver: 'Fim de Jogo!', snakeRestart: 'Jogar Novamente', snakeControlsHint: 'Use setas ou WASD'
+        },
+        ru: {
+            brand: 'CyberCaté', portalSubtitle: 'Портал доступа к системе', loginTab: 'Войти', registerTab: 'Регистрация',
+            emailLabel: 'Эл. почта', passwordLabel: 'Пароль', loginBtn: 'Войти в систему',
+            registerTitle: 'Создать аккаунт клиента', fullNameLabel: 'Полное имя', nicknameOptional: 'Никнейм (необязательно)',
+            birthdayOptional: 'Дата рождения (скидка 20%)', registerBtn: 'Зарегистрироваться',
+            settings: 'Настройки', logout: 'Выйти', profileTitle: 'Настройки профиля',
+            languageLabel: 'Язык интерфейса', nicknameLabel: 'Никнейм', ownerNameLabel: 'Имя',
+            linkedEmailLabel: 'Привязанная почта', saveSettingsBtn: 'Сохранить', closeBtn: 'Закрыть', copyBtn: 'Копировать',
+            changePasswordToggle: 'Сменить пароль', currentPasswordLabel: 'Текущий пароль', newPasswordLabel: 'Новый пароль',
+            clientRole: 'Клиент', welcomeBack: 'Привет,', menuBook: 'Забронировать', menuBookDesc: 'Выберите ПК, время и котика',
+            menuMyBookings: 'Мои брони', menuMyBookingsDesc: 'История и статус бронирований',
+            menuCatalog: 'Коты и тарифы', menuCatalogDesc: 'Наши котики и полное меню цен',
+            bookingTitle: 'Бронирование в CyberCaté', confirmBookingBtn: 'Подтвердить бронь',
+            myBookingsTitle: 'Мои бронирования', catalogCatsTitle: 'Наши котики-компаньоны', catalogPricesTitle: 'Официальное меню и тарифы',
+            staffRole: 'Администратор смены', modPcStatus: 'Статус ПК', modAddClient: 'Добавить клиента', modCompanions: 'Статус котиков',
+            modHistory: 'История смены', modModifySession: 'Изменить сессию', modBookings: 'Список броней', modCashClose: 'Закрыть кассу',
+            adminRole: 'Администратор', adminZeroBadge: 'Админ Ноль · Полный доступ',
+            modAdminPcs: 'Управление ПК', modAdminPrices: 'Цены и настройки', modAdminAccounts: 'Управление аккаунтами', modAdminCats: 'Управление котами',
+            snakeTitle: 'Секретная змейка', snakeScore: 'Счёт', snakeHighScore: 'Рекорд', snakeLevel: 'Уровень',
+            snakePaused: 'Пауза', snakeGameOver: 'Игра окончена!', snakeRestart: 'Играть снова', snakeControlsHint: 'Стрелки или WASD'
+        },
+        ja: {
+            brand: 'CyberCaté', portalSubtitle: 'システムアクセスポータル', loginTab: 'ログイン', registerTab: '新規登録',
+            emailLabel: 'メールアドレス', passwordLabel: 'パスワード', loginBtn: 'ログインする',
+            registerTitle: '新規顧客アカウント作成', fullNameLabel: '氏名', nicknameOptional: 'ニックネーム（任意）',
+            birthdayOptional: '生年月日（誕生日20%OFF）', registerBtn: 'アカウント登録',
+            settings: '設定', logout: 'ログアウト', profileTitle: 'プロフィール設定',
+            languageLabel: '表示言語', nicknameLabel: 'ニックネーム', ownerNameLabel: '氏名',
+            linkedEmailLabel: '登録メール', saveSettingsBtn: '設定を保存', closeBtn: '閉じる', copyBtn: 'コピー',
+            changePasswordToggle: 'パスワード変更', currentPasswordLabel: '現在のパスワード', newPasswordLabel: '新しいパスワード',
+            clientRole: 'ゲスト', welcomeBack: 'ようこそ、', menuBook: '予約する', menuBookDesc: 'PC・時間・同伴猫を予約',
+            menuMyBookings: '予約一覧', menuMyBookingsDesc: '予約履歴とステータス確認',
+            menuCatalog: '猫と料金表', menuCatalogDesc: '在籍の猫とフルメニュー料金表',
+            bookingTitle: 'CyberCaté 予約', confirmBookingBtn: '予約を確定する',
+            myBookingsTitle: '自分の予約履歴', catalogCatsTitle: 'コンパニオン猫たち', catalogPricesTitle: '公式メニュー・料金表',
+            staffRole: 'シフト担当', modPcStatus: 'PCステータス', modAddClient: '顧客追加', modCompanions: '猫ステータス',
+            modHistory: 'シフト履歴', modModifySession: 'セッション変更', modBookings: '予約リスト', modCashClose: 'レジ締め',
+            adminRole: '管理者', adminZeroBadge: 'アドミンゼロ · 全権限',
+            modAdminPcs: 'PC管理', modAdminPrices: '料金・グローバル設定', modAdminAccounts: 'アカウント管理', modAdminCats: '猫管理',
+            snakeTitle: 'シークレット・スネーク', snakeScore: 'スコア', snakeHighScore: 'ハイスコア', snakeLevel: 'レベル',
+            snakePaused: '一時停止', snakeGameOver: 'ゲームオーバー！', snakeRestart: 'もう一度', snakeControlsHint: '矢印キーまたは WASD'
+        },
+        de: {
+            brand: 'CyberCaté', portalSubtitle: 'System-Zugangsportal', loginTab: 'Anmelden', registerTab: 'Konto erstellen',
+            emailLabel: 'E-Mail-Adresse', passwordLabel: 'Passwort', loginBtn: 'Anmelden',
+            registerTitle: 'Neues Kundenkonto', fullNameLabel: 'Vollständiger Name', nicknameOptional: 'Spitzname (optional)',
+            birthdayOptional: 'Geburtsdatum (20% Rabatt)', registerBtn: 'Registrieren',
+            settings: 'Einstellungen', logout: 'Abmelden', profileTitle: 'Profileinstellungen',
+            languageLabel: 'Sprache der Oberfläche', nicknameLabel: 'Spitzname', ownerNameLabel: 'Name',
+            linkedEmailLabel: 'Verknüpfte E-Mail', saveSettingsBtn: 'Speichern', closeBtn: 'Schließen', copyBtn: 'Kopieren',
+            changePasswordToggle: 'Passwort ändern', currentPasswordLabel: 'Aktuelles Passwort', newPasswordLabel: 'Neues Passwort',
+            clientRole: 'Kunde', welcomeBack: 'Hallo,', menuBook: 'Zeit buchen', menuBookDesc: 'PC, Zeit und Begleitkatze reservieren',
+            menuMyBookings: 'Meine Buchungen', menuMyBookingsDesc: 'Verlauf und Status ansehen',
+            menuCatalog: 'Katzen & Preise', menuCatalogDesc: 'Unsere Katzen und vollständige Preisliste',
+            bookingTitle: 'Bei CyberCaté buchen', confirmBookingBtn: 'Buchung bestätigen',
+            myBookingsTitle: 'Meine Buchungen', catalogCatsTitle: 'Unsere Begleitkatzen', catalogPricesTitle: 'Offizielles Menü & Preise',
+            staffRole: 'Schichtleiter', modPcStatus: 'PC-Status', modAddClient: 'Kunde hinzufügen', modCompanions: 'Katzenstatus',
+            modHistory: 'Schichtverlauf', modModifySession: 'Sitzung ändern', modBookings: 'Buchungsliste', modCashClose: 'Kassenabschluss',
+            adminRole: 'Administrator', adminZeroBadge: 'Admin Null · Vollzugriff',
+            modAdminPcs: 'PC-Verwaltung', modAdminPrices: 'Preise & Einstellungen', modAdminAccounts: 'Kontoverwaltung', modAdminCats: 'Katzenverwaltung',
+            snakeTitle: 'Geheimes Cyber-Snake', snakeScore: 'Punkte', snakeHighScore: 'Rekord', snakeLevel: 'Level',
+            snakePaused: 'Pausiert', snakeGameOver: 'Spiel vorbei!', snakeRestart: 'Nochmal spielen', snakeControlsHint: 'Pfeiltasten oder WASD'
         }
     },
+
+    languages: [
+        { code: 'es', label: '🇪🇸 Español' },
+        { code: 'en', label: '🇺🇸 English' },
+        { code: 'he', label: '🇮🇱 עִבְרִית (Hebreo)' },
+        { code: 'zh', label: '🇨🇳 中文 (Chino)' },
+        { code: 'hi', label: '🇮🇳 हिन्दी (Hindi)' },
+        { code: 'ar', label: '🇸🇦 العربية (Árabe)' },
+        { code: 'fr', label: '🇫🇷 Français' },
+        { code: 'pt', label: '🇧🇷 Português' },
+        { code: 'ru', label: '🇷🇺 Русский' },
+        { code: 'ja', label: '🇯🇵 日本語 (Japonés)' },
+        { code: 'de', label: '🇩🇪 Deutsch' }
+    ],
 
     t(key, lang) {
         const l = lang || window.CyberAuth.getLang();
@@ -611,6 +795,13 @@ window.CyberPerfilMixin = () => ({
             baseY: 0
         };
         window.CyberAvatarCropper.limpiar(this.$refs && this.$refs.avatarCanvas);
+        this.$nextTick(() => this.actualizarPreviewGato());
+    },
+    actualizarPreviewGato() {
+        const c = this.$refs && this.$refs.catPreviewCanvas;
+        if (c && this.configForm && this.configForm.gatoConfig) {
+            window.CyberCatMascot.renderPreviewCanvas(c, this.configForm.gatoConfig);
+        }
     },
     cargarFotoFile(file) {
         if (!file) return;
@@ -644,6 +835,13 @@ window.CyberPerfilMixin = () => ({
         this.avatarEditor.fotoAnterior = this.configForm.fotoPerfil || '';
         this.avatarEditor.editando = false;
         window.CyberAvatarCropper.limpiar(this.$refs && this.$refs.avatarCanvas);
+        this.$nextTick(() => this.actualizarPreviewGato());
+    },
+    actualizarPreviewGato() {
+        const c = this.$refs && this.$refs.catPreviewCanvas;
+        if (c && this.configForm && this.configForm.gatoConfig) {
+            window.CyberCatMascot.renderPreviewCanvas(c, this.configForm.gatoConfig);
+        }
     },
     cancelarRecorteFoto() {
         this.configForm.fotoPerfil = this.avatarEditor.fotoAnterior || '';
@@ -652,6 +850,13 @@ window.CyberPerfilMixin = () => ({
         this.avatarEditor.offsetX = 0;
         this.avatarEditor.offsetY = 0;
         window.CyberAvatarCropper.limpiar(this.$refs && this.$refs.avatarCanvas);
+        this.$nextTick(() => this.actualizarPreviewGato());
+    },
+    actualizarPreviewGato() {
+        const c = this.$refs && this.$refs.catPreviewCanvas;
+        if (c && this.configForm && this.configForm.gatoConfig) {
+            window.CyberCatMascot.renderPreviewCanvas(c, this.configForm.gatoConfig);
+        }
     },
     seleccionarArchivoFoto(event) {
         const file = event.target.files && event.target.files[0];
@@ -773,8 +978,12 @@ window.CyberCatMascot = {
     zzzEl: null,
     x: 40,
     yOffset: 0,
+    vx: 0,
+    vy: 0,
     dir: 1, // 1 = derecha, -1 = izquierda
-    state: 'walk', // 'walk' | 'sit' | 'sleep' | 'meow' | 'drag' | 'returning'
+    state: 'walk', // 'walk' | 'sit' | 'sleep' | 'meow' | 'drag' | 'thrown' | 'returning'
+    currentSprite: 'walk1',
+    custom: { color: 'negro', lentes: false, gorro: false },
     frame: 0,
     stateTimer: 0,
     bubbleTimer: 0,
@@ -786,20 +995,22 @@ window.CyberCatMascot = {
     wasDragged: false,
     dragStartMouseX: 0,
     dragStartMouseY: 0,
+    lastPointerX: 0,
+    lastPointerY: 0,
+    lastPointerTime: 0,
     dragOriginX: 40,
     dragOriginY: 0,
     returnStartX: 40,
     returnStartY: 0,
     returnProgress: 0,
 
-    // Sprites 18x18 de píxeles gruesos (8x8px por celda): gato negro en 4 patas + cola animada + ojos verdes
-    palette: {
-        o: '#05070b', // contorno negro puro y bigotes
-        k: '#1e232c', // pelaje negro carbón (contrasta con contorno)
-        g: '#2d3544', // brillo sutil en panza/mejillas
-        p: '#f9a8d4', // orejas rosadas
-        v: '#22c55e', // ojos verdes brillantes
-        e: '#052e16'  // pupila / ojo cerrado
+    colorThemes: {
+        negro:   { o: '#05070b', k: '#1e232c', g: '#2d3544', p: '#f9a8d4', v: '#22c55e', e: '#052e16' },
+        blanco:  { o: '#475569', k: '#f8fafc', g: '#e2e8f0', p: '#f472b6', v: '#38bdf8', e: '#0c4a6e' },
+        naranja: { o: '#7c2d12', k: '#f97316', g: '#fdba74', p: '#fda4af', v: '#22c55e', e: '#052e16' },
+        tricolor:{ o: '#334155', k: '#f8fafc', g: '#ea580c', p: '#f472b6', v: '#22c55e', e: '#052e16', alt: '#111827' },
+        sphynx:  { o: '#9d174d', k: '#fbcfe8', g: '#f9a8d4', p: '#f43f5e', v: '#38bdf8', e: '#1e3a8a' },
+        siames:  { o: '#451a03', k: '#fef3c7', g: '#78350f', p: '#f472b6', v: '#38bdf8', e: '#0c4a6e' }
     },
     sprites: {
         // Caminata en 4 patas (4 frames con movimiento de patas y cola)
@@ -1057,6 +1268,11 @@ window.CyberCatMascot = {
             this.wasDragged = false;
             this.dragStartMouseX = pt.clientX;
             this.dragStartMouseY = pt.clientY;
+            this.lastPointerX = pt.clientX;
+            this.lastPointerY = pt.clientY;
+            this.lastPointerTime = performance.now();
+            this.vx = 0;
+            this.vy = 0;
             this.dragOriginX = this.x;
             this.dragOriginY = this.yOffset;
         };
@@ -1064,6 +1280,8 @@ window.CyberCatMascot = {
         const onMove = (e) => {
             if (!this.pointerDown) return;
             const pt = getPt(e);
+            const nowT = performance.now();
+            const dtMs = Math.max(8, nowT - this.lastPointerTime);
             const dx = pt.clientX - this.dragStartMouseX;
             const dy = pt.clientY - this.dragStartMouseY;
             if (!this.wasDragged && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
@@ -1074,6 +1292,13 @@ window.CyberCatMascot = {
                 this.container.classList.add('is-dragging');
             }
             if (this.wasDragged) {
+                const instVx = ((pt.clientX - this.lastPointerX) / dtMs) * 16;
+                const instVy = ((pt.clientY - this.lastPointerY) / dtMs) * 16;
+                this.vx = this.vx * 0.45 + instVx * 0.55;
+                this.vy = this.vy * 0.45 + instVy * 0.55;
+                this.lastPointerX = pt.clientX;
+                this.lastPointerY = pt.clientY;
+                this.lastPointerTime = nowT;
                 this.x = Math.max(0, Math.min(window.innerWidth - 150, this.dragOriginX + dx));
                 this.yOffset = Math.min(20, Math.max(-(window.innerHeight - 170), this.dragOriginY + dy));
                 this.dibujarSprite('held');
@@ -1085,11 +1310,20 @@ window.CyberCatMascot = {
             this.pointerDown = false;
             this.container.classList.remove('is-dragging');
             if (this.wasDragged) {
-                this.returnStartX = this.x;
-                this.returnStartY = this.yOffset;
-                this.returnProgress = 0;
-                this.state = 'returning';
-                this.bubble.textContent = '¡Wiii! 🐾';
+                const speed = Math.hypot(this.vx, this.vy);
+                if (speed > 2.2) {
+                    this.vx = Math.max(-28, Math.min(28, this.vx));
+                    this.vy = Math.max(-28, Math.min(24, this.vy));
+                    this.state = 'thrown';
+                    this.bubble.textContent = '¡Wiii! 🚀';
+                } else {
+                    this.returnStartX = this.x;
+                    this.returnStartY = this.yOffset;
+                    this.returnProgress = 0;
+                    this.state = 'returning';
+                    this.bubble.textContent = '¡Wiii! 🐾';
+                }
+                this.bubbleTimer = 2600;
                 this.bubble.style.display = 'block';
                 this.reproducirMiau();
             } else {
@@ -1176,20 +1410,79 @@ window.CyberCatMascot = {
         this.dibujarSprite('meow');
     },
 
+    setCustom(cfg) {
+        if (!cfg || typeof cfg !== 'object') return;
+        this.custom = {
+            color: this.colorThemes[cfg.color] ? cfg.color : 'negro',
+            lentes: Boolean(cfg.lentes),
+            gorro: Boolean(cfg.gorro)
+        };
+        if (this.canvas) this.dibujarSprite(this.currentSprite || 'walk1');
+    },
+
+    renderPreviewCanvas(canvasEl, cfg) {
+        if (!canvasEl) return;
+        this.dibujarSpriteEnCanvas(canvasEl, 'sit1', cfg || this.custom);
+    },
+
     dibujarSprite(nombre) {
-        if (!this.canvas) return;
-        const ctx = this.canvas.getContext('2d');
+        this.currentSprite = nombre;
+        this.dibujarSpriteEnCanvas(this.canvas, nombre, this.custom);
+    },
+
+    dibujarSpriteEnCanvas(canvasEl, nombre, cfg) {
+        if (!canvasEl) return;
+        const ctx = canvasEl.getContext('2d');
         const rows = this.sprites[nombre] || this.sprites.walk1;
+        const theme = this.colorThemes[(cfg && cfg.color) || 'negro'] || this.colorThemes.negro;
+        const isTricolor = cfg && cfg.color === 'tricolor';
+        const isSiames = cfg && cfg.color === 'siames';
+
         ctx.clearRect(0, 0, 144, 144);
         for (let y = 0; y < 18; y++) {
             const row = rows[y] || '';
             for (let x = 0; x < 18; x++) {
                 const ch = row[x];
-                if (ch && ch !== '.' && this.palette[ch]) {
-                    ctx.fillStyle = this.palette[ch];
+                if (!ch || ch === '.') continue;
+                let fill = theme[ch];
+                if (isTricolor && ch === 'k') {
+                    if ((x <= 5 && y <= 6) || (x >= 11 && y >= 11)) fill = theme.alt;
+                    else if ((x >= 11 && y <= 6) || (x <= 5 && y >= 10)) fill = '#f97316';
+                } else if (isSiames && ch === 'k' && (y <= 3 || x <= 3 || (x >= 13 && y >= 10))) {
+                    fill = theme.g;
+                }
+                if (fill) {
+                    ctx.fillStyle = fill;
                     ctx.fillRect(x * 8, y * 8, 8, 8);
                 }
             }
+        }
+
+        // Gorro pixel art sobre la cabeza (excepto si está totalmente dormido muy abajo)
+        if (cfg && cfg.gorro) {
+            const hatY = nombre.startsWith('sleep') ? 6 : (nombre.startsWith('walk') || nombre === 'meow' ? 0 : 0);
+            const px = (gx, gy, col) => { ctx.fillStyle = col; ctx.fillRect(gx * 8, gy * 8, 8, 8); };
+            const offsetX = nombre.startsWith('walk') ? 8 : 3;
+            px(offsetX + 2, hatY, '#fbbf24');
+            px(offsetX + 1, hatY + 1, '#ef4444'); px(offsetX + 2, hatY + 1, '#ef4444'); px(offsetX + 3, hatY + 1, '#ef4444');
+            px(offsetX, hatY + 2, '#f8fafc'); px(offsetX + 1, hatY + 2, '#f8fafc'); px(offsetX + 2, hatY + 2, '#f8fafc'); px(offsetX + 3, hatY + 2, '#f8fafc'); px(offsetX + 4, hatY + 2, '#f8fafc');
+        }
+
+        // Lentes oscuros pixel art sobre los ojos
+        if (cfg && cfg.lentes && !nombre.startsWith('sleep')) {
+            const eyeRow = nombre.startsWith('walk') ? 4 : (nombre === 'meow' ? 3 : (nombre === 'held' ? 4 : 5));
+            const lx1 = nombre.startsWith('walk') ? 10 : (nombre === 'held' ? 4 : 4);
+            const lx2 = nombre.startsWith('walk') ? 14 : (nombre === 'held' ? 9 : 9);
+            const drawLens = (x0, y0) => {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(x0 * 8, y0 * 8, 24, 16);
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(x0 * 8, y0 * 8, 8, 8);
+            };
+            drawLens(lx1, eyeRow);
+            drawLens(lx2, eyeRow);
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect((lx1 + 2) * 8, eyeRow * 8, (lx2 - lx1 - 1) * 8, 8);
         }
     },
 
@@ -1210,6 +1503,35 @@ window.CyberCatMascot = {
         }
 
         if (this.state === 'drag') {
+            this.dibujarSprite('held');
+        } else if (this.state === 'thrown') {
+            const step = dt / 16.6;
+            this.vy += 0.65 * step;
+            this.vx *= Math.pow(0.99, step);
+            this.x += this.vx * step;
+            this.yOffset += this.vy * step;
+
+            const maxX = Math.max(40, window.innerWidth - 165);
+            const minY = -(window.innerHeight - 170);
+            if (this.x >= maxX) { this.x = maxX; this.vx *= -0.7; this.dir = -1; }
+            if (this.x <= 8) { this.x = 8; this.vx *= -0.7; this.dir = 1; }
+            if (this.yOffset < minY) { this.yOffset = minY; this.vy *= -0.6; }
+
+            if (this.yOffset >= 0) {
+                this.yOffset = 0;
+                if (Math.abs(this.vy) > 3.2) {
+                    this.vy *= -0.45;
+                    this.vx *= 0.78;
+                } else {
+                    this.vy = 0;
+                    this.vx *= 0.7;
+                    if (Math.abs(this.vx) < 0.8) {
+                        this.vx = 0;
+                        this.state = 'sit';
+                        this.stateTimer = 90;
+                    }
+                }
+            }
             this.dibujarSprite('held');
         } else if (this.state === 'returning') {
             this.returnProgress = Math.min(1, this.returnProgress + dt / 550);
@@ -1280,9 +1602,178 @@ window.CyberCatMascot = {
     }
 };
 
+// =============================================================================
+// 8. CURSOR PATITA DE GATO PARA CLIENTES
+// =============================================================================
+window.CyberPawCursor = {
+    enabled: false,
+    bound: false,
+    setEnabled(activo) {
+        this.enabled = Boolean(activo);
+        if (this.enabled) {
+            document.body.classList.add('cursor-patita');
+            if (!this.bound) {
+                this.bound = true;
+                window.addEventListener('mousedown', () => {
+                    if (this.enabled) document.body.classList.add('cursor-patita-apretando');
+                });
+                window.addEventListener('mouseup', () => {
+                    document.body.classList.remove('cursor-patita-apretando');
+                });
+            }
+        } else {
+            document.body.classList.remove('cursor-patita', 'cursor-patita-apretando');
+        }
+    }
+};
+
+// =============================================================================
+// 9. GENERADOR DE PDF (BOLETO RESERVA CON QR FICTICIO + BOLETA CIERRE DE CAJA)
+// =============================================================================
+window.CyberPDF = {
+    dibujarQRFicticio(doc, x, y, size, seedStr) {
+        const grid = 21;
+        const cell = size / grid;
+        doc.setFillColor(255, 255, 255);
+        doc.rect(x - 2, y - 2, size + 4, size + 4, 'F');
+        doc.setFillColor(15, 23, 42);
+
+        const drawFinder = (fx, fy) => {
+            doc.rect(x + fx * cell, y + fy * cell, 7 * cell, 7 * cell, 'F');
+            doc.setFillColor(255, 255, 255);
+            doc.rect(x + (fx + 1) * cell, y + (fy + 1) * cell, 5 * cell, 5 * cell, 'F');
+            doc.setFillColor(15, 23, 42);
+            doc.rect(x + (fx + 2) * cell, y + (fy + 2) * cell, 3 * cell, 3 * cell, 'F');
+        };
+        drawFinder(0, 0);
+        drawFinder(grid - 7, 0);
+        drawFinder(0, grid - 7);
+
+        let seed = 0;
+        const s = String(seedStr || 'CYBERCATE');
+        for (let i = 0; i < s.length; i++) seed = (seed * 31 + s.charCodeAt(i)) >>> 0;
+
+        for (let r = 0; r < grid; r++) {
+            for (let c = 0; c < grid; c++) {
+                const inFinder = (r < 8 && c < 8) || (r < 8 && c >= grid - 8) || (r >= grid - 8 && c < 8);
+                if (inFinder) continue;
+                seed = (seed * 1664525 + 1013904223) >>> 0;
+                if ((seed % 10) < 5) {
+                    doc.rect(x + c * cell, y + r * cell, cell, cell, 'F');
+                }
+            }
+        }
+    },
+
+    descargarBoletoReserva(reserva) {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+            window.CyberToast.show('No se pudo cargar el generador de PDF.', 'error');
+            return;
+        }
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'mm', format: [110, 175] });
+
+        doc.setFillColor(15, 23, 42);
+        doc.rect(0, 0, 110, 28, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(16);
+        doc.text('CyberCate - Boleto de Reserva', 55, 13, { align: 'center' });
+        doc.setFontSize(9);
+        doc.setTextColor(148, 163, 184);
+        doc.text('Comprobante Oficial de Reserva (Simulado)', 55, 21, { align: 'center' });
+
+        doc.setTextColor(15, 23, 42);
+        doc.setFontSize(10);
+        let y = 38;
+        const row = (label, val) => {
+            doc.setFont(undefined, 'bold');
+            doc.text(label, 10, y);
+            doc.setFont(undefined, 'normal');
+            doc.text(String(val || '—').slice(0, 34), 44, y);
+            y += 8;
+        };
+
+        row('N° Reserva:', '#' + (reserva.id || '000'));
+        row('Cliente:', reserva.nombre || 'Cliente');
+        row('Fecha / Hora:', (reserva.fecha || '').replace('T', ' '));
+        row('Duracion:', (reserva.horas || 1) + ' hora(s)');
+        row('Gato elegido:', reserva.gato || 'Sin acompañante');
+        row('Detalle:', reserva.extras || 'PC estándar');
+        if (reserva.esCumpleanos) row('Beneficio:', 'Descuento Cumpleaños -20%');
+
+        doc.setDrawColor(203, 213, 225);
+        doc.line(10, y + 1, 100, y + 1);
+        y += 9;
+        doc.setFontSize(13);
+        doc.setFont(undefined, 'bold');
+        doc.text('TOTAL PAGADO: $' + Number(reserva.monto || 0).toLocaleString(), 55, y, { align: 'center' });
+
+        y += 8;
+        this.dibujarQRFicticio(doc, 35, y, 40, `RES-${reserva.id}-${reserva.nombre}`);
+        doc.setFontSize(8);
+        doc.setFont(undefined, 'normal');
+        doc.setTextColor(100, 116, 139);
+        doc.text('Presenta este boleto al llegar a CyberCate', 55, y + 46, { align: 'center' });
+
+        doc.save(`Boleto_CyberCate_${reserva.id || 'reserva'}.pdf`);
+    },
+
+    descargarReporteCierre(cierre, sesiones, tarifas) {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+            window.CyberToast.show('No se pudo cargar el generador de PDF.', 'error');
+            return;
+        }
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+
+        doc.setFillColor(15, 23, 42);
+        doc.rect(0, 0, 210, 28, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(16);
+        doc.text('CyberCate - Boleta y Cierre de Caja del Dia', 14, 13);
+        doc.setFontSize(10);
+        doc.setTextColor(148, 163, 184);
+        doc.text(`Cierre: ${cierre.fechaStr || new Date().toLocaleString()}  |  Encargado: ${cierre.encargado || 'Turno'}`, 14, 21);
+
+        let y = 38;
+        doc.setTextColor(15, 23, 42);
+        doc.setFontSize(11);
+        doc.setFont(undefined, 'bold');
+        doc.text(`Total Recaudado: $${Number(cierre.montoTotal || 0).toLocaleString()}   (${(sesiones || []).length} transacciones)`, 14, y);
+        y += 10;
+
+        doc.setFontSize(9);
+        doc.setFillColor(226, 232, 240);
+        doc.rect(14, y - 5, 182, 7, 'F');
+        doc.text('Cliente', 16, y);
+        doc.text('PC', 62, y);
+        doc.text('Horas (Base)', 84, y);
+        doc.text('Agregados (Gato/Beb/Snk)', 116, y);
+        doc.text('Total', 178, y);
+        y += 7;
+
+        doc.setFont(undefined, 'normal');
+        const horaBase = Number((tarifas && tarifas.horaBase) || 2500);
+        for (const s of (sesiones || [])) {
+            if (y > 275) { doc.addPage(); y = 20; }
+            const agr = `${s.gato && s.gato !== 'Sin acompañante' ? s.gato : '-'} | B:${s.bebidas || 0} S:${s.snacks || 0}`;
+            doc.text(String(s.nombre || '').slice(0, 22), 16, y);
+            doc.text(String(s.pc || ''), 62, y);
+            doc.text(`${s.horas || 1}h ($${horaBase.toLocaleString()})`, 84, y);
+            doc.text(agr.slice(0, 28), 116, y);
+            doc.text(`$${Number(s.monto || 0).toLocaleString()}`, 178, y);
+            y += 7;
+        }
+
+        doc.save(`Cierre_Caja_CyberCate_${Date.now()}.pdf`);
+    }
+};
+
 document.addEventListener('DOMContentLoaded', () => {
     window.CyberFooter.init();
     if (document.body.classList.contains('layout-panel')) {
         window.CyberCatMascot.init();
+        const u = window.CyberAuth.getUser();
+        if (u && u.gatoConfig) window.CyberCatMascot.setCustom(u.gatoConfig);
     }
 });

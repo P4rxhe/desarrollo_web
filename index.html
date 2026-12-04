@@ -4,20 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CyberCaté - Portal de Acceso</title>
-    <link rel="icon" type="image/png" href="0_imagenes/favicon.png?v=20261206">
-    <link rel="stylesheet" href="style.css?v=20261206">
+    <link rel="icon" type="image/png" href="0_imagenes/favicon.png?v=20261210">
+    <link rel="stylesheet" href="style.css?v=20261210">
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 <body x-data="authApp()" x-cloak class="pagina-login">
 
     <div class="contenedor-principal">
-        <!-- Selector rápido de idioma en el portal -->
+        <!-- Selector rápido de idioma en el portal (11 idiomas) -->
         <div class="portal-topbar">
-            <div class="lang-pill-group">
-                <button type="button" class="lang-pill-btn" :class="{ activo: lang === 'es' }" @click="cambiarIdioma('es')">ES</button>
-                <button type="button" class="lang-pill-btn" :class="{ activo: lang === 'en' }" @click="cambiarIdioma('en')">EN</button>
-                <button type="button" class="lang-pill-btn" :class="{ activo: lang === 'he' }" @click="cambiarIdioma('he')">🇮🇱 עִבְרִית</button>
-            </div>
+            <select class="lang-select-portal" x-model="lang" @change="cambiarIdioma(lang)" aria-label="Idioma">
+                <template x-for="item in (window.CyberI18n ? window.CyberI18n.languages : [])" :key="item.code">
+                    <option :value="item.code" x-text="item.label"></option>
+                </template>
+            </select>
         </div>
 
         <div class="caja-interfaz">
@@ -217,7 +217,7 @@
         </div>
     </div>
 
-    <script src="app_common.js?v=20261206"></script>
-    <script src="script_Index.js?v=20261206"></script>
+    <script src="app_common.js?v=20261210"></script>
+    <script src="script_Index.js?v=20261210"></script>
 </body>
 </html>
