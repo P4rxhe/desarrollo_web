@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cliente - CyberCaté</title>
-    <link rel="icon" type="image/png" href="0_imagenes/favicon.png?v=20261210">
-    <link rel="stylesheet" href="style.css?v=20261210">
+    <link rel="icon" type="image/png" href="0_imagenes/favicon.png?v=20261211">
+    <link rel="stylesheet" href="style.css?v=20261211">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
@@ -155,14 +155,11 @@
             <div class="ubicacion-info">
                 <span class="pill pill-azul" style="margin-bottom: 6px; display: inline-block;">📍 Dónde encontrarnos</span>
                 <h3 style="margin: 4px 0; color: #f8fafc;" x-text="ubicacion.nombre"></h3>
-                <p style="margin: 0 0 12px; color: #cbd5e1; font-size: 13.5px;" x-text="ubicacion.direccion"></p>
-                <a :href="ubicacion.mapsUrl" target="_blank" rel="noopener noreferrer" class="ubicacion-map-link">
-                    🗺️ Abrir en Google Maps
-                </a>
+                <p style="margin: 0; color: #cbd5e1; font-size: 13.5px;" x-text="ubicacion.direccion"></p>
             </div>
             <div class="ubicacion-mapa-wrap">
-                <a :href="ubicacion.mapsUrl" target="_blank" rel="noopener noreferrer" title="Haz clic para abrir en Google Maps" style="display: block; width: 100%; height: 100%; position: relative;">
-                    <iframe :src="mapsEmbedUrl" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width: 100%; height: 180px; border: 0; border-radius: 12px; pointer-events: none;"></iframe>
+                <a :href="ubicacion.mapsUrl" target="_blank" rel="noopener noreferrer" class="ubicacion-map-link" title="Haz clic en el mapa para abrir Google Maps">
+                    <iframe :src="mapsEmbedUrl" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
                 </a>
             </div>
         </div>
@@ -443,12 +440,21 @@
                                         <option value="siames">Siamés</option>
                                     </select>
                                 </div>
-                                <div style="display: flex; flex-direction: column; justify-content: center; gap: 6px;">
+                                <div style="display: flex; flex-direction: column; justify-content: center; gap: 5px;">
                                     <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin: 0; cursor: pointer;">
                                         <input type="checkbox" x-model="configForm.gatoConfig.lentes" @change="actualizarPreviewGato()" style="width: auto; margin: 0;"> 😎 Lentes
                                     </label>
                                     <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin: 0; cursor: pointer;">
                                         <input type="checkbox" x-model="configForm.gatoConfig.gorro" @change="actualizarPreviewGato()" style="width: auto; margin: 0;"> 🧢 Gorro
+                                    </label>
+                                    <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin: 0; cursor: pointer;">
+                                        <input type="checkbox" x-model="configForm.gatoConfig.collar" @change="actualizarPreviewGato()" style="width: auto; margin: 0;"> 🔔 Collar
+                                    </label>
+                                    <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin: 0; cursor: pointer;">
+                                        <input type="checkbox" x-model="configForm.gatoConfig.corbatin" @change="actualizarPreviewGato()" style="width: auto; margin: 0;"> 🎀 Corbatín
+                                    </label>
+                                    <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin: 0; cursor: pointer;">
+                                        <input type="checkbox" x-model="configForm.gatoConfig.bufanda" @change="actualizarPreviewGato()" style="width: auto; margin: 0;"> 🧣 Bufanda
                                     </label>
                                 </div>
                             </div>
@@ -542,16 +548,16 @@
         </div>
         <div class="cat-chatbot-messages" x-ref="chatGatoMsgs">
             <template x-for="(m, idx) in mensajesChatGato" :key="idx">
-                <div class="cat-chat-msg" :class="m.autor === 'yo' ? 'mio' : 'gato'" x-text="m.texto"></div>
+                <div class="cat-chat-msg" :class="m.autor === 'yo' ? 'user' : 'cat'" x-text="m.texto"></div>
             </template>
         </div>
-        <form class="cat-chatbot-form" @submit.prevent="enviarMensajeGato()">
+        <form class="cat-chatbot-input" @submit.prevent="enviarMensajeGato()">
             <input type="text" x-model="textoChatGato" placeholder="Escríbele al gato..." required>
             <button type="submit">🐾</button>
         </form>
     </div>
 
-    <script src="app_common.js?v=20261210"></script>
-    <script src="script_cliente.js?v=20261210"></script>
+    <script src="app_common.js?v=20261211"></script>
+    <script src="script_cliente.js?v=20261211"></script>
 </body>
 </html>

@@ -14,8 +14,8 @@ document.addEventListener('alpine:init', () => {
         errorCarga: '',
 
         inicialPerfil: 'C',
-        datosPerfil: { id: '', nombre: '', nickname: '', correo: '', rol: 'cliente', fechaNacimiento: '', idioma: 'es', fotoPerfil: '', gatoConfig: { color: 'negro', lentes: false, gorro: false } },
-        configForm: { nombre: '', nickname: '', idioma: 'es', fechaNacimiento: '', fotoPerfil: '', passwordActual: '', passwordNueva: '', gatoConfig: { color: 'negro', lentes: false, gorro: false } },
+        datosPerfil: { id: '', nombre: '', nickname: '', correo: '', rol: 'cliente', fechaNacimiento: '', idioma: 'es', fotoPerfil: '', gatoConfig: { color: 'negro', lentes: false, gorro: false, collar: false, corbatin: false, bufanda: false } },
+        configForm: { nombre: '', nickname: '', idioma: 'es', fechaNacimiento: '', fotoPerfil: '', passwordActual: '', passwordNueva: '', gatoConfig: { color: 'negro', lentes: false, gorro: false, collar: false, corbatin: false, bufanda: false } },
         guardandoPerfil: false,
         errorPerfil: '',
 

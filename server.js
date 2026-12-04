@@ -97,7 +97,10 @@ function sanitizarGatoConfig(cfg) {
   return {
     color: COLORES_GATO.includes(c.color) ? c.color : 'negro',
     lentes: Boolean(c.lentes),
-    gorro: Boolean(c.gorro)
+    gorro: Boolean(c.gorro),
+    collar: Boolean(c.collar),
+    corbatin: Boolean(c.corbatin),
+    bufanda: Boolean(c.bufanda)
   };
 }
 

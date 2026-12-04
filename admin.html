@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin - CyberCaté</title>
-    <link rel="icon" type="image/png" href="0_imagenes/favicon.png?v=20261210">
-    <link rel="stylesheet" href="style.css?v=20261210">
+    <link rel="icon" type="image/png" href="0_imagenes/favicon.png?v=20261211">
+    <link rel="stylesheet" href="style.css?v=20261211">
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 <body class="bg-admin layout-panel" x-data="adminApp()" x-cloak>
@@ -451,12 +451,21 @@
                                         <option value="siames">Siamés</option>
                                     </select>
                                 </div>
-                                <div style="display: flex; flex-direction: column; justify-content: center; gap: 6px;">
+                                <div style="display: flex; flex-direction: column; justify-content: center; gap: 5px;">
                                     <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin: 0; cursor: pointer;">
                                         <input type="checkbox" x-model="configForm.gatoConfig.lentes" @change="actualizarPreviewGato()" style="width: auto; margin: 0;"> 😎 Lentes
                                     </label>
                                     <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin: 0; cursor: pointer;">
                                         <input type="checkbox" x-model="configForm.gatoConfig.gorro" @change="actualizarPreviewGato()" style="width: auto; margin: 0;"> 🧢 Gorro
+                                    </label>
+                                    <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin: 0; cursor: pointer;">
+                                        <input type="checkbox" x-model="configForm.gatoConfig.collar" @change="actualizarPreviewGato()" style="width: auto; margin: 0;"> 🔔 Collar
+                                    </label>
+                                    <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin: 0; cursor: pointer;">
+                                        <input type="checkbox" x-model="configForm.gatoConfig.corbatin" @change="actualizarPreviewGato()" style="width: auto; margin: 0;"> 🎀 Corbatín
+                                    </label>
+                                    <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin: 0; cursor: pointer;">
+                                        <input type="checkbox" x-model="configForm.gatoConfig.bufanda" @change="actualizarPreviewGato()" style="width: auto; margin: 0;"> 🧣 Bufanda
                                     </label>
                                 </div>
                             </div>
@@ -534,7 +543,7 @@
         </div>
     </div>
 
-    <script src="app_common.js?v=20261210"></script>
-    <script src="script_admin.js?v=20261210"></script>
+    <script src="app_common.js?v=20261211"></script>
+    <script src="script_admin.js?v=20261211"></script>
 </body>
 </html>

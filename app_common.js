@@ -983,7 +983,7 @@ window.CyberCatMascot = {
     dir: 1, // 1 = derecha, -1 = izquierda
     state: 'walk', // 'walk' | 'sit' | 'sleep' | 'meow' | 'drag' | 'thrown' | 'returning'
     currentSprite: 'walk1',
-    custom: { color: 'negro', lentes: false, gorro: false },
+    custom: { color: 'negro', lentes: false, gorro: false, collar: false, corbatin: false, bufanda: false },
     frame: 0,
     stateTimer: 0,
     bubbleTimer: 0,
@@ -1415,7 +1415,10 @@ window.CyberCatMascot = {
         this.custom = {
             color: this.colorThemes[cfg.color] ? cfg.color : 'negro',
             lentes: Boolean(cfg.lentes),
-            gorro: Boolean(cfg.gorro)
+            gorro: Boolean(cfg.gorro),
+            collar: Boolean(cfg.collar),
+            corbatin: Boolean(cfg.corbatin),
+            bufanda: Boolean(cfg.bufanda)
         };
         if (this.canvas) this.dibujarSprite(this.currentSprite || 'walk1');
     },
@@ -1432,63 +1435,530 @@ window.CyberCatMascot = {
 
     dibujarSpriteEnCanvas(canvasEl, nombre, cfg) {
         if (!canvasEl) return;
+        nombre = String(nombre || 'walk1');
         const ctx = canvasEl.getContext('2d');
-        const rows = this.sprites[nombre] || this.sprites.walk1;
-        const theme = this.colorThemes[(cfg && cfg.color) || 'negro'] || this.colorThemes.negro;
-        const isTricolor = cfg && cfg.color === 'tricolor';
-        const isSiames = cfg && cfg.color === 'siames';
+        const c = cfg || this.custom || {};
+        const colorKey = this.colorThemes[c.color] ? c.color : 'negro';
+        const theme = this.colorThemes[colorKey];
+        const isTricolor = colorKey === 'tricolor';
+        const isSiames = colorKey === 'siames';
+        const isNaranja = colorKey === 'naranja';
+        const isSphynx = colorKey === 'sphynx';
 
-        ctx.clearRect(0, 0, 144, 144);
-        for (let y = 0; y < 18; y++) {
-            const row = rows[y] || '';
-            for (let x = 0; x < 18; x++) {
-                const ch = row[x];
-                if (!ch || ch === '.') continue;
-                let fill = theme[ch];
-                if (isTricolor && ch === 'k') {
-                    if ((x <= 5 && y <= 6) || (x >= 11 && y >= 11)) fill = theme.alt;
-                    else if ((x >= 11 && y <= 6) || (x <= 5 && y >= 10)) fill = '#f97316';
-                } else if (isSiames && ch === 'k' && (y <= 3 || x <= 3 || (x >= 13 && y >= 10))) {
-                    fill = theme.g;
-                }
-                if (fill) {
-                    ctx.fillStyle = fill;
-                    ctx.fillRect(x * 8, y * 8, 8, 8);
-                }
+        ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+        ctx.save();
+        ctx.scale(canvasEl.width / 144, canvasEl.height / 144);
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        const fillMain = theme.k;
+        const fillChest = theme.g;
+        const strokeCol = theme.o;
+        const earPink = theme.p;
+        const eyeCol = theme.v;
+        const pupilCol = theme.e;
+        const darkPoint = isSiames ? '#4a2511' : fillMain;
+
+        // Sombra suave en el suelo
+        if (nombre !== 'held') {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+            ctx.beginPath();
+            ctx.ellipse(72, 132, 38, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Helper para dibujar bigotes (whiskers)
+        const drawWhiskers = (cx, cy, spread = 1) => {
+            ctx.strokeStyle = colorKey === 'negro' ? '#cbd5e1' : '#475569';
+            ctx.lineWidth = 1.6;
+            // Izquierda
+            [[-4, -2], [-6, 2], [-4, 6]].forEach(([dy1, dy2]) => {
+                ctx.beginPath();
+                ctx.moveTo(cx - 12 * spread, cy + dy1 * 0.4);
+                ctx.quadraticCurveTo(cx - 24 * spread, cy + dy1, cx - 33 * spread, cy + dy2);
+                ctx.stroke();
+            });
+            // Derecha
+            [[-4, -2], [-6, 2], [-4, 6]].forEach(([dy1, dy2]) => {
+                ctx.beginPath();
+                ctx.moveTo(cx + 12 * spread, cy + dy1 * 0.4);
+                ctx.quadraticCurveTo(cx + 24 * spread, cy + dy1, cx + 33 * spread, cy + dy2);
+                ctx.stroke();
+            });
+        };
+
+        // Helper para dibujar ojos expresivos
+        const drawEye = (ex, ey, r, mode = 'open') => {
+            if (mode === 'sleep' || mode === 'blink') {
+                ctx.strokeStyle = strokeCol;
+                ctx.lineWidth = 2.6;
+                ctx.beginPath();
+                ctx.arc(ex, ey + 1, r * 0.85, 0.15 * Math.PI, 0.85 * Math.PI);
+                ctx.stroke();
+                return;
             }
-        }
+            ctx.fillStyle = eyeCol;
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.ellipse(ex, ey, r, r * 1.12, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
 
-        // Gorro pixel art sobre la cabeza (excepto si está totalmente dormido muy abajo)
-        if (cfg && cfg.gorro) {
-            const hatY = nombre.startsWith('sleep') ? 6 : (nombre.startsWith('walk') || nombre === 'meow' ? 0 : 0);
-            const px = (gx, gy, col) => { ctx.fillStyle = col; ctx.fillRect(gx * 8, gy * 8, 8, 8); };
-            const offsetX = nombre.startsWith('walk') ? 8 : 3;
-            px(offsetX + 2, hatY, '#fbbf24');
-            px(offsetX + 1, hatY + 1, '#ef4444'); px(offsetX + 2, hatY + 1, '#ef4444'); px(offsetX + 3, hatY + 1, '#ef4444');
-            px(offsetX, hatY + 2, '#f8fafc'); px(offsetX + 1, hatY + 2, '#f8fafc'); px(offsetX + 2, hatY + 2, '#f8fafc'); px(offsetX + 3, hatY + 2, '#f8fafc'); px(offsetX + 4, hatY + 2, '#f8fafc');
-        }
+            // Pupila
+            ctx.fillStyle = pupilCol;
+            ctx.beginPath();
+            if (mode === 'wide') {
+                ctx.arc(ex, ey, r * 0.58, 0, Math.PI * 2);
+            } else {
+                ctx.ellipse(ex, ey, r * 0.38, r * 0.78, 0, 0, Math.PI * 2);
+            }
+            ctx.fill();
 
-        // Lentes oscuros pixel art sobre los ojos
-        if (cfg && cfg.lentes && !nombre.startsWith('sleep')) {
-            const eyeRow = nombre.startsWith('walk') ? 4 : (nombre === 'meow' ? 3 : (nombre === 'held' ? 4 : 5));
-            const lx1 = nombre.startsWith('walk') ? 10 : (nombre === 'held' ? 4 : 4);
-            const lx2 = nombre.startsWith('walk') ? 14 : (nombre === 'held' ? 9 : 9);
-            const drawLens = (x0, y0) => {
+            // Brillo
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(ex - r * 0.28, ey - r * 0.34, r * 0.25, 0, Math.PI * 2);
+            ctx.fill();
+        };
+
+        // Helper para dibujar accesorios de cuello
+        const drawNeckAccessories = (nx, ny, w) => {
+            if (c.collar) {
+                ctx.fillStyle = '#ef4444';
+                ctx.strokeStyle = '#7f1d1d';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.roundRect(nx - w, ny - 4, w * 2, 7, 3.5);
+                ctx.fill();
+                ctx.stroke();
+                // Cascabel dorado
+                ctx.fillStyle = '#fbbf24';
+                ctx.strokeStyle = '#92400e';
+                ctx.beginPath();
+                ctx.arc(nx + 2, ny + 6, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+            if (c.bufanda) {
+                ctx.fillStyle = '#0ea5e9';
+                ctx.strokeStyle = '#0c4a6e';
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.roundRect(nx - w - 2, ny - 5, (w + 2) * 2, 10, 5);
+                ctx.fill();
+                ctx.stroke();
+                // Punta colgante de bufanda
+                ctx.beginPath();
+                ctx.roundRect(nx - w + 2, ny + 3, 10, 18, 4);
+                ctx.fill();
+                ctx.stroke();
+                // Rayas blancas
+                ctx.fillStyle = '#e0f2fe';
+                ctx.fillRect(nx - w + 3, ny + 10, 8, 3);
+                ctx.fillRect(nx - 4, ny - 4, 4, 8);
+            }
+            if (c.corbatin) {
+                ctx.fillStyle = '#a855f7';
+                ctx.strokeStyle = '#581c87';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(nx, ny + 1);
+                ctx.lineTo(nx - 11, ny - 5);
+                ctx.lineTo(nx - 11, ny + 7);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(nx, ny + 1);
+                ctx.lineTo(nx + 11, ny - 5);
+                ctx.lineTo(nx + 11, ny + 7);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(nx, ny + 1, 3.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+        };
+
+        // Helper para lentes y gorro
+        const drawHeadAccessories = (hx, hy, eyeOffsetX, eyeY, eyeSpread) => {
+            if (c.gorro) {
+                ctx.fillStyle = '#ef4444';
+                ctx.strokeStyle = '#7f1d1d';
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.arc(hx, hy - 14, 16, Math.PI, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                // Borde blanco del gorro
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.roundRect(hx - 18, hy - 16, 36, 7, 3.5);
+                ctx.fill();
+                ctx.stroke();
+                // Pompón
+                ctx.fillStyle = '#fbbf24';
+                ctx.beginPath();
+                ctx.arc(hx, hy - 31, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+            if (c.lentes && !nombre.startsWith('sleep')) {
                 ctx.fillStyle = '#0f172a';
-                ctx.fillRect(x0 * 8, y0 * 8, 24, 16);
-                ctx.fillStyle = '#38bdf8';
-                ctx.fillRect(x0 * 8, y0 * 8, 8, 8);
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 1.6;
+                const lx = hx + eyeOffsetX - eyeSpread;
+                const rx = hx + eyeOffsetX + eyeSpread;
+                // Puente
+                ctx.beginPath();
+                ctx.moveTo(lx + 7, eyeY - 2);
+                ctx.lineTo(rx - 7, eyeY - 2);
+                ctx.stroke();
+                // Lentes
+                [lx, rx].forEach((gx) => {
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.roundRect(gx - 9, eyeY - 6, 18, 12, 4);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
+                    ctx.fillRect(gx - 6, eyeY - 4, 5, 3);
+                });
+            }
+        };
+
+        if (nombre.startsWith('walk')) {
+            // CAMINATA EN 4 PATAS (mirando a la derecha)
+            const stepIdx = parseInt(nombre.replace('walk', ''), 10) || 1;
+            const phase = ((stepIdx - 1) / 4) * Math.PI * 2;
+            const legA = Math.sin(phase) * 9;
+            const legB = Math.sin(phase + Math.PI) * 9;
+            const bob = Math.abs(Math.sin(phase)) * 2.5;
+            const tailWag = Math.sin(phase) * 7;
+
+            // Cola curvada trasera
+            ctx.strokeStyle = darkPoint;
+            ctx.lineWidth = 9;
+            ctx.beginPath();
+            ctx.moveTo(38, 84 - bob);
+            ctx.bezierCurveTo(18, 76 - bob, 14, 46 + tailWag, 26, 38 + tailWag);
+            ctx.stroke();
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Patas traseras (fondo)
+            const drawLeg = (xTop, xBot, col) => {
+                ctx.strokeStyle = strokeCol;
+                ctx.lineWidth = 2;
+                ctx.fillStyle = col;
+                ctx.beginPath();
+                ctx.moveTo(xTop - 5, 95 - bob);
+                ctx.lineTo(xBot - 5, 124);
+                ctx.arc(xBot, 125, 6, Math.PI, 0, true);
+                ctx.lineTo(xTop + 5, 95 - bob);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
             };
-            drawLens(lx1, eyeRow);
-            drawLens(lx2, eyeRow);
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect((lx1 + 2) * 8, eyeRow * 8, (lx2 - lx1 - 1) * 8, 8);
+
+            drawLeg(44, 42 + legB, isSiames ? '#4a2511' : fillChest);
+            drawLeg(82, 84 + legA, isSiames ? '#4a2511' : fillChest);
+
+            // Cuerpo
+            ctx.fillStyle = fillMain;
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.ellipse(66, 86 - bob, 31, 20, -0.06, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Manchas tricolor / rayas
+            if (isTricolor) {
+                ctx.fillStyle = '#f97316';
+                ctx.beginPath(); ctx.ellipse(54, 78 - bob, 10, 7, 0.3, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#111827';
+                ctx.beginPath(); ctx.ellipse(73, 88 - bob, 9, 6, -0.2, 0, Math.PI * 2); ctx.fill();
+            } else if (isNaranja) {
+                ctx.strokeStyle = '#c2410c';
+                ctx.lineWidth = 2.5;
+                [52, 62, 72].forEach((sx) => {
+                    ctx.beginPath(); ctx.moveTo(sx, 68 - bob); ctx.lineTo(sx - 2, 77 - bob); ctx.stroke();
+                });
+            }
+
+            // Patas cercanas (primer plano)
+            drawLeg(48, 46 + legA, isSiames ? '#4a2511' : fillMain);
+            drawLeg(86, 88 + legB, isSiames ? '#4a2511' : fillMain);
+
+            // Pecho
+            ctx.fillStyle = fillChest;
+            ctx.beginPath();
+            ctx.ellipse(89, 88 - bob, 10, 12, 0.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Cabeza
+            const hx = 96, hy = 58 - bob;
+            // Oreja trasera
+            ctx.fillStyle = darkPoint;
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(hx - 14, hy - 10); ctx.lineTo(hx - 18, hy - 32); ctx.lineTo(hx - 2, hy - 18); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            // Cabeza redonda
+            ctx.fillStyle = fillMain;
+            ctx.beginPath();
+            ctx.ellipse(hx, hy, 22, 19, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            if (isSiames) {
+                ctx.fillStyle = '#4a2511';
+                ctx.beginPath();
+                ctx.ellipse(hx + 5, hy + 2, 14, 12, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Oreja delantera
+            ctx.fillStyle = darkPoint;
+            ctx.beginPath();
+            ctx.moveTo(hx + 2, hy - 14); ctx.lineTo(hx + 12, hy - 34); ctx.lineTo(hx + 18, hy - 11); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = earPink;
+            ctx.beginPath();
+            ctx.moveTo(hx + 5, hy - 14); ctx.lineTo(hx + 11, hy - 28); ctx.lineTo(hx + 15, hy - 13); ctx.closePath();
+            ctx.fill();
+
+            // Ojos (vista 3/4)
+            drawEye(hx + 2, hy - 1, 4.2, 'open');
+            drawEye(hx + 14, hy - 1, 4.0, 'open');
+
+            // Nariz y boca
+            ctx.fillStyle = earPink;
+            ctx.beginPath();
+            ctx.moveTo(hx + 7, hy + 5); ctx.lineTo(hx + 12, hy + 5); ctx.lineTo(hx + 9.5, hy + 8.5); ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(hx + 9.5, hy + 8.5);
+            ctx.quadraticCurveTo(hx + 6, hy + 12, hx + 4, hy + 10);
+            ctx.moveTo(hx + 9.5, hy + 8.5);
+            ctx.quadraticCurveTo(hx + 13, hy + 12, hx + 15, hy + 10);
+            ctx.stroke();
+
+            drawWhiskers(hx + 7, hy + 6, 0.78);
+            drawNeckAccessories(hx - 6, hy + 18, 13);
+            drawHeadAccessories(hx, hy, 8, hy - 1, 6);
+
+        } else if (nombre.startsWith('sleep')) {
+            // DORMIDO ACURRUCADO
+            const breathe = nombre === 'sleep2' ? 1.5 : 0;
+            const cx = 72, cy = 104 + breathe * 0.4;
+
+            // Cuerpo acurrucado
+            ctx.fillStyle = fillMain;
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 38, 22 - breathe * 0.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            if (isTricolor) {
+                ctx.fillStyle = '#f97316';
+                ctx.beginPath(); ctx.ellipse(cx - 14, cy - 8, 11, 8, 0.2, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#111827';
+                ctx.beginPath(); ctx.ellipse(cx + 15, cy - 6, 10, 7, -0.2, 0, Math.PI * 2); ctx.fill();
+            }
+
+            // Cola envuelta
+            ctx.strokeStyle = darkPoint;
+            ctx.lineWidth = 9;
+            ctx.beginPath();
+            ctx.moveTo(cx + 32, cy + 4);
+            ctx.quadraticCurveTo(cx + 42, cy + 20, cx + 6, cy + 20);
+            ctx.stroke();
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Cabeza apoyada
+            const hx = cx - 10, hy = cy - 6;
+            ctx.fillStyle = fillMain;
+            ctx.beginPath();
+            ctx.ellipse(hx, hy, 21, 17, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Orejas
+            [[-16, -24, -4], [4, -24, 16]].forEach(([x1, yTip, x2]) => {
+                ctx.fillStyle = darkPoint;
+                ctx.beginPath();
+                ctx.moveTo(hx + x1, hy - 8); ctx.lineTo(hx + (x1 + x2) / 2, hy + yTip); ctx.lineTo(hx + x2, hy - 8); ctx.closePath();
+                ctx.fill(); ctx.stroke();
+            });
+
+            drawEye(hx - 7, hy - 1, 4.2, 'sleep');
+            drawEye(hx + 7, hy - 1, 4.2, 'sleep');
+            ctx.fillStyle = earPink;
+            ctx.beginPath();
+            ctx.arc(hx, hy + 4, 2.4, 0, Math.PI * 2);
+            ctx.fill();
+            drawWhiskers(hx, hy + 4, 0.85);
+            drawHeadAccessories(hx, hy, 0, hy - 1, 7);
+
+        } else {
+            // SENTADO / MAULLANDO / SOSTENIDO ('sit1', 'sit2', 'sitBlink', 'meow', 'held')
+            const isHeld = nombre === 'held';
+            const isMeow = nombre === 'meow';
+            const isBlink = nombre === 'sitBlink';
+            const tailSide = nombre === 'sit2' ? 14 : 6;
+
+            // Cola lateral animada
+            ctx.strokeStyle = darkPoint;
+            ctx.lineWidth = 9;
+            ctx.beginPath();
+            if (isHeld) {
+                ctx.moveTo(72, 102);
+                ctx.bezierCurveTo(106, 110, 120, 92, 114, 74);
+            } else {
+                ctx.moveTo(92, 114);
+                ctx.bezierCurveTo(122, 112, 128 - tailSide, 78, 112 - tailSide * 0.4, 68);
+            }
+            ctx.stroke();
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Patas traseras (muslos)
+            ctx.fillStyle = isSiames ? '#4a2511' : fillMain;
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = 2;
+            if (!isHeld) {
+                ctx.beginPath(); ctx.ellipse(52, 112, 13, 16, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.beginPath(); ctx.ellipse(92, 112, 13, 16, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            } else {
+                // Patitas colgando
+                ctx.beginPath(); ctx.roundRect(54, 106, 11, 24, 5); ctx.fill(); ctx.stroke();
+                ctx.beginPath(); ctx.roundRect(79, 106, 11, 24, 5); ctx.fill(); ctx.stroke();
+            }
+
+            // Cuerpo sentado
+            ctx.fillStyle = fillMain;
+            ctx.beginPath();
+            ctx.ellipse(72, 96, 24, 28, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            if (isTricolor) {
+                ctx.fillStyle = '#f97316';
+                ctx.beginPath(); ctx.ellipse(57, 94, 8, 11, 0.2, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#111827';
+                ctx.beginPath(); ctx.ellipse(86, 98, 8, 10, -0.2, 0, Math.PI * 2); ctx.fill();
+            }
+
+            // Pecho esponjoso
+            ctx.fillStyle = fillChest;
+            ctx.beginPath();
+            ctx.ellipse(72, 94, 13, 18, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Patas delanteras
+            ctx.fillStyle = isSiames ? '#4a2511' : fillMain;
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = 2;
+            if (isHeld) {
+                ctx.beginPath(); ctx.roundRect(42, 78, 10, 22, 5); ctx.fill(); ctx.stroke();
+                ctx.beginPath(); ctx.roundRect(92, 78, 10, 22, 5); ctx.fill(); ctx.stroke();
+            } else {
+                ctx.beginPath(); ctx.roundRect(58, 96, 10, 31, 5); ctx.fill(); ctx.stroke();
+                ctx.beginPath(); ctx.roundRect(76, 96, 10, 31, 5); ctx.fill(); ctx.stroke();
+            }
+
+            // Cabeza frontal
+            const hx = 72, hy = 52;
+            // Orejas
+            [[-22, -32, -5], [5, -32, 22]].forEach(([x1, yTip, x2]) => {
+                ctx.fillStyle = darkPoint;
+                ctx.beginPath();
+                ctx.moveTo(hx + x1, hy - 8); ctx.lineTo(hx + (x1 + x2) / 2, hy + yTip); ctx.lineTo(hx + x2, hy - 8); ctx.closePath();
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = earPink;
+                ctx.beginPath();
+                ctx.moveTo(hx + x1 * 0.78, hy - 9); ctx.lineTo(hx + (x1 + x2) / 2, hy + yTip * 0.78); ctx.lineTo(hx + x2 * 0.78, hy - 9); ctx.closePath();
+                ctx.fill();
+            });
+
+            // Cara redonda con mejillas
+            ctx.fillStyle = fillMain;
+            ctx.beginPath();
+            ctx.ellipse(hx, hy, 26, 22, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            if (isSiames) {
+                ctx.fillStyle = '#4a2511';
+                ctx.beginPath();
+                ctx.ellipse(hx, hy + 2, 16, 13, 0, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (isSphynx) {
+                ctx.strokeStyle = '#db2777';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.moveTo(hx - 6, hy - 14); ctx.lineTo(hx + 6, hy - 14);
+                ctx.moveTo(hx - 4, hy - 11); ctx.lineTo(hx + 4, hy - 11);
+                ctx.stroke();
+            }
+
+            // Ojos
+            const eyeMode = isBlink ? 'blink' : (isHeld ? 'wide' : 'open');
+            drawEye(hx - 10, hy - 2, 4.6, eyeMode);
+            drawEye(hx + 10, hy - 2, 4.6, eyeMode);
+
+            // Nariz
+            ctx.fillStyle = earPink;
+            ctx.beginPath();
+            ctx.moveTo(hx - 3.5, hy + 5); ctx.lineTo(hx + 3.5, hy + 5); ctx.lineTo(hx, hy + 9); ctx.closePath();
+            ctx.fill();
+
+            // Boca (:3 o maullido)
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = 1.6;
+            if (isMeow) {
+                ctx.fillStyle = '#be185d';
+                ctx.beginPath();
+                ctx.ellipse(hx, hy + 13, 4.5, 5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            } else {
+                ctx.beginPath();
+                ctx.moveTo(hx, hy + 9);
+                ctx.quadraticCurveTo(hx - 4, hy + 13, hx - 7, hy + 10);
+                ctx.moveTo(hx, hy + 9);
+                ctx.quadraticCurveTo(hx + 4, hy + 13, hx + 7, hy + 10);
+                ctx.stroke();
+            }
+
+            drawWhiskers(hx, hy + 6, 1);
+            drawNeckAccessories(hx, hy + 21, 15);
+            drawHeadAccessories(hx, hy, 0, hy - 2, 10);
         }
+
+        ctx.restore();
     },
 
     loop(now) {
         if (!this.enabled) return;
-        const dt = Math.min(50, now - this.lastTick);
+        const rawDt = now - this.lastTick;
+        const dt = Number.isFinite(rawDt) ? Math.min(50, Math.max(0, rawDt)) : 16;
         this.lastTick = now;
 
         this.frame += dt;
