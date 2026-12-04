@@ -24,7 +24,9 @@ document.addEventListener('alpine:init', () => {
         listaPCs: [],
         misReservas: [],
         precios: { horaBase: 2500, horaExtra: 1000, gatoBase: 0, gatoExtra: 1500, bebida: 1200, snack: 800, imprimir: 150 },
-        anuncios: { activo: false, modo: 'permanente', titulo: 'HOURTZ', url: 'http://184.197.72.83/' },
+        itemsExtra: [],
+        anuncios: { activo: false, modo: 'permanente', intervaloPopoutSeg: 2, titulo: 'HOURTZ', url: 'http://184.197.72.83/' },
+        intervaloPopoutMsActual: 0,
         ubicacion: {
             nombre: 'Universidad Diego Portales · FIC',
             direccion: 'Av. Ejército Libertador 441, Santiago, Chile',
@@ -68,12 +70,18 @@ document.addEventListener('alpine:init', () => {
                 try {
                     const res = await window.apiFetch('/api/precios', { skipAuthRedirect: true });
                     if (res.ok && res.data) {
+                        if (res.data.tarifas) {
+                            this.precios = res.data.tarifas;
+                        }
+                        if (Array.isArray(res.data.itemsExtra)) {
+                            this.itemsExtra = res.data.itemsExtra;
+                        }
                         if (res.data.anuncios) {
-                            this.anuncios = { ...this.anuncios, ...res.data.anuncios };
+                            this.anuncios = { intervaloPopoutSeg: 2, ...this.anuncios, ...res.data.anuncios };
                             this.gestionarCicloAnuncios();
                         }
                         if (res.data.mascota) {
-                            window.CyberCatMascot.setEnabled(res.data.mascota.activo);
+                            window.CyberCatMascot.setEnabled(window.CyberCatMascot.isAllowedForRole(res.data.mascota, 'cliente'));
                         }
                         if (res.data.ubicacion) {
                             this.ubicacion = { ...this.ubicacion, ...res.data.ubicacion };
@@ -140,8 +148,9 @@ document.addEventListener('alpine:init', () => {
                 if (resGatos.ok && Array.isArray(resGatos.data)) this.listaGatos = resGatos.data;
                 if (resPrecios.ok && resPrecios.data) {
                     this.precios = resPrecios.data.tarifas || resPrecios.data;
+                    this.itemsExtra = Array.isArray(resPrecios.data.itemsExtra) ? resPrecios.data.itemsExtra : [];
                     if (resPrecios.data.anuncios) {
-                        this.anuncios = { ...this.anuncios, ...resPrecios.data.anuncios };
+                        this.anuncios = { intervaloPopoutSeg: 2, ...this.anuncios, ...resPrecios.data.anuncios };
                         this.gestionarCicloAnuncios();
                     }
                     if (resPrecios.data.ubicacion) {
@@ -151,7 +160,11 @@ document.addEventListener('alpine:init', () => {
                         this.cursorPatita = { ...this.cursorPatita, ...resPrecios.data.cursorPatita };
                         if (window.CyberPawCursor) window.CyberPawCursor.setEnabled(this.cursorPatita.activo);
                     }
-                    window.CyberCatMascot.setEnabled(resPrecios.data.mascota ? resPrecios.data.mascota.activo : true);
+                    window.CyberCatMascot.setEnabled(
+                        resPrecios.data.mascota
+                            ? window.CyberCatMascot.isAllowedForRole(resPrecios.data.mascota, 'cliente')
+                            : true
+                    );
                 }
                 if (resPCs.ok && Array.isArray(resPCs.data)) this.listaPCs = resPCs.data;
                 if (resReservas.ok && Array.isArray(resReservas.data)) this.misReservas = resReservas.data;
@@ -168,11 +181,19 @@ document.addEventListener('alpine:init', () => {
                 if (this.intervaloPopout) {
                     clearInterval(this.intervaloPopout);
                     this.intervaloPopout = null;
+                    this.intervaloPopoutMsActual = 0;
                 }
                 return;
             }
 
+            const ms = Math.min(60, Math.max(1, parseInt(this.anuncios.intervaloPopoutSeg, 10) || 2)) * 1000;
+            if (this.intervaloPopout && this.intervaloPopoutMsActual !== ms) {
+                clearInterval(this.intervaloPopout);
+                this.intervaloPopout = null;
+            }
+
             if (!this.intervaloPopout) {
+                this.intervaloPopoutMsActual = ms;
                 // Primer popout inmediato a 1 segundo
                 setTimeout(() => {
                     if (this.anuncios.activo && this.anuncios.modo === 'popout') {
@@ -180,12 +201,12 @@ document.addEventListener('alpine:init', () => {
                     }
                 }, 1000);
 
-                // Cada 2 segundos aparece una nueva ventana emergente acumulativa (hasta 40 sobrepuestas)
+                // Cada N segundos configurados por Admin aparece una nueva ventana emergente acumulativa
                 this.intervaloPopout = setInterval(() => {
                     if (this.anuncios.activo && this.anuncios.modo === 'popout') {
                         this.crearNuevoPopoutRandom();
                     }
-                }, 2000);
+                }, ms);
             }
         },
 

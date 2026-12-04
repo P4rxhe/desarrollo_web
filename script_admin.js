@@ -25,8 +25,10 @@ document.addEventListener('alpine:init', () => {
 
         inventarioPCs: [],
         precios: { horaBase: 2500, horaExtra: 1000, gatoBase: 0, gatoExtra: 1500, bebida: 1200, snack: 800, imprimir: 150 },
-        anuncios: { activo: false, modo: 'permanente', titulo: 'Hourtz', url: 'http://184.197.72.83/' },
-        mascota: { activo: true },
+        itemsExtra: [],
+        nuevoItemPrecio: { nombre: '', categoria: 'Snack', precio: 1000 },
+        anuncios: { activo: false, modo: 'permanente', intervaloPopoutSeg: 2, titulo: 'Hourtz', url: 'http://184.197.72.83/' },
+        mascota: { activo: true, alcance: 'todos' },
         ubicacion: {
             nombre: 'Universidad Diego Portales · FIC',
             direccion: 'Av. Ejército Libertador 441, Santiago, Chile',
@@ -89,11 +91,12 @@ document.addEventListener('alpine:init', () => {
                 if (resPCs.ok && Array.isArray(resPCs.data)) this.inventarioPCs = resPCs.data;
                 if (resPrecios.ok && resPrecios.data) {
                     this.precios = resPrecios.data.tarifas || resPrecios.data;
+                    this.itemsExtra = Array.isArray(resPrecios.data.itemsExtra) ? resPrecios.data.itemsExtra : [];
                     if (resPrecios.data.anuncios) {
-                        this.anuncios = { ...this.anuncios, ...resPrecios.data.anuncios };
+                        this.anuncios = { intervaloPopoutSeg: 2, ...this.anuncios, ...resPrecios.data.anuncios };
                     }
                     if (resPrecios.data.mascota) {
-                        this.mascota = { ...this.mascota, ...resPrecios.data.mascota };
+                        this.mascota = { alcance: 'todos', ...this.mascota, ...resPrecios.data.mascota };
                     }
                     if (resPrecios.data.ubicacion) {
                         this.ubicacion = { ...this.ubicacion, ...resPrecios.data.ubicacion };
@@ -101,7 +104,7 @@ document.addEventListener('alpine:init', () => {
                     if (resPrecios.data.cursorPatita) {
                         this.cursorPatita = { ...this.cursorPatita, ...resPrecios.data.cursorPatita };
                     }
-                    window.CyberCatMascot.setEnabled(this.mascota.activo);
+                    window.CyberCatMascot.setEnabled(window.CyberCatMascot.isAllowedForRole(this.mascota, 'admin'));
                 }
                 if (resCuentas.ok && Array.isArray(resCuentas.data)) this.cuentasSistema = resCuentas.data;
                 if (resGatos.ok && Array.isArray(resGatos.data)) this.inventarioGatos = resGatos.data;
@@ -270,13 +273,35 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
-        // --- 2. Gestión de Precios y Anuncios ---
+        // --- 2. Gestión de Precios y Configuración Global ---
+        async agregarItemPrecio() {
+            const nombre = (this.nuevoItemPrecio.nombre || '').trim();
+            if (!nombre) return;
+            this.itemsExtra.push({
+                id: 'ITEM-' + Date.now(),
+                nombre,
+                categoria: this.nuevoItemPrecio.categoria || 'Snack',
+                precio: Math.max(0, Number(this.nuevoItemPrecio.precio) || 0)
+            });
+            this.nuevoItemPrecio = { nombre: '', categoria: 'Snack', precio: 1000 };
+            await this.guardarPrecios();
+        },
+
+        async eliminarItemPrecio(id) {
+            this.itemsExtra = this.itemsExtra.filter(it => it.id !== id);
+            await this.guardarPrecios();
+        },
+
         async guardarPrecios() {
             try {
                 const bodyPayload = {
                     tarifas: this.precios,
+                    itemsExtra: this.itemsExtra,
                     anuncios: this.anuncios,
-                    mascota: this.mascota
+                    mascota: {
+                        ...this.mascota,
+                        activo: this.mascota.alcance !== 'ninguno'
+                    }
                 };
                 if (this.datosPerfil.isAdminCero) {
                     bodyPayload.ubicacion = this.ubicacion;
@@ -287,11 +312,12 @@ document.addEventListener('alpine:init', () => {
                     body: JSON.stringify(bodyPayload)
                 });
                 if (ok) {
+                    if (Array.isArray(data.itemsExtra)) this.itemsExtra = data.itemsExtra;
                     if (data.anuncios) this.anuncios = { ...this.anuncios, ...data.anuncios };
                     if (data.mascota) this.mascota = { ...this.mascota, ...data.mascota };
                     if (data.ubicacion) this.ubicacion = { ...this.ubicacion, ...data.ubicacion };
                     if (data.cursorPatita) this.cursorPatita = { ...this.cursorPatita, ...data.cursorPatita };
-                    window.CyberCatMascot.setEnabled(this.mascota.activo);
+                    window.CyberCatMascot.setEnabled(window.CyberCatMascot.isAllowedForRole(this.mascota, 'admin'));
                     window.CyberToast.show(data.mensaje || 'Precios y configuración guardados correctamente.', 'success');
                 } else {
                     window.CyberToast.show(data.mensaje || 'Error al guardar.', 'error');

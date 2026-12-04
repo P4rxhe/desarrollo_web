@@ -807,16 +807,26 @@ app.get('/api/precios', autenticarJWT, async (req, res) => {
     if (!doc) {
       return res.json({
         tarifas: await obtenerTarifasActuales(),
+        itemsExtra: [],
         catalogo: [],
-        anuncios: { activo: false, modo: 'permanente', titulo: 'HOURTZ', url: 'http://184.197.72.83/' },
-        mascota: { activo: true },
+        anuncios: { activo: false, modo: 'permanente', intervaloPopoutSeg: 2, titulo: 'HOURTZ', url: 'http://184.197.72.83/' },
+        mascota: { activo: true, alcance: 'todos' },
         cursorPatita: { activo: true },
         ubicacion: UBICACION_DEFAULT
       });
     }
     return res.json({
       ...doc,
-      mascota: doc.mascota || { activo: true },
+      itemsExtra: Array.isArray(doc.itemsExtra) ? doc.itemsExtra : [],
+      anuncios: {
+        activo: false,
+        modo: 'permanente',
+        intervaloPopoutSeg: 2,
+        titulo: 'HOURTZ',
+        url: 'http://184.197.72.83/',
+        ...(doc.anuncios || {})
+      },
+      mascota: { activo: true, alcance: 'todos', ...(doc.mascota || {}) },
       cursorPatita: doc.cursorPatita || { activo: true },
       ubicacion: doc.ubicacion || UBICACION_DEFAULT
     });
@@ -846,12 +856,24 @@ async function actualizarPreciosHandler(req, res) {
       updates.tarifas = tarifasLimpias;
     }
 
-    // Configuración global de anuncios en MongoDB (activo, modo: 'permanente' | 'popout')
+    if (req.body.itemsExtra !== undefined) {
+      const lista = Array.isArray(req.body.itemsExtra) ? req.body.itemsExtra : [];
+      updates.itemsExtra = lista.slice(0, 60).map((it, idx) => ({
+        id: String(it.id || `ITEM-${Date.now()}-${idx}`).trim().slice(0, 40),
+        nombre: String(it.nombre || '').trim().slice(0, 80),
+        categoria: String(it.categoria || 'Snack').trim().slice(0, 40),
+        precio: Math.max(0, Number(it.precio) || 0)
+      })).filter(it => it.nombre);
+    }
+
+    // Configuración global de anuncios en MongoDB (activo, modo: 'permanente' | 'popout', intervaloPopoutSeg)
     if (req.body.anuncios !== undefined) {
       const an = req.body.anuncios || {};
+      const seg = Math.min(60, Math.max(1, parseInt(an.intervaloPopoutSeg, 10) || 2));
       updates.anuncios = {
         activo: Boolean(an.activo),
         modo: an.modo === 'popout' ? 'popout' : 'permanente',
+        intervaloPopoutSeg: seg,
         titulo: String(an.titulo || 'Hourtz'),
         url: String(an.url || 'http://184.197.72.83/'),
         actualizadoPor: req.user.correo,
@@ -861,8 +883,11 @@ async function actualizarPreciosHandler(req, res) {
 
     if (req.body.mascota !== undefined) {
       const m = req.body.mascota || {};
+      const alcancesValidos = ['todos', 'cliente', 'encargado', 'admin', 'ninguno'];
+      const alcance = alcancesValidos.includes(m.alcance) ? m.alcance : (m.activo === false ? 'ninguno' : 'todos');
       updates.mascota = {
-        activo: Boolean(m.activo),
+        activo: alcance !== 'ninguno' && m.activo !== false,
+        alcance,
         actualizadoPor: req.user.correo,
         fechaActualizacion: new Date()
       };
@@ -898,6 +923,7 @@ async function actualizarPreciosHandler(req, res) {
       const mergedTarifas = updates.tarifas ? { ...(existente.tarifas || {}), ...updates.tarifas } : existente.tarifas;
       const setObj = {};
       if (mergedTarifas) setObj.tarifas = mergedTarifas;
+      if (updates.itemsExtra !== undefined) setObj.itemsExtra = updates.itemsExtra;
       if (updates.anuncios) setObj.anuncios = updates.anuncios;
       if (updates.mascota) setObj.mascota = updates.mascota;
       if (updates.cursorPatita) setObj.cursorPatita = updates.cursorPatita;
@@ -911,8 +937,9 @@ async function actualizarPreciosHandler(req, res) {
     return res.json({
       mensaje: 'Configuración actualizada correctamente.',
       tarifas: docActualizado.tarifas,
+      itemsExtra: Array.isArray(docActualizado.itemsExtra) ? docActualizado.itemsExtra : [],
       anuncios: docActualizado.anuncios,
-      mascota: docActualizado.mascota || { activo: true },
+      mascota: docActualizado.mascota || { activo: true, alcance: 'todos' },
       cursorPatita: docActualizado.cursorPatita || { activo: true },
       ubicacion: docActualizado.ubicacion || UBICACION_DEFAULT
     });

@@ -1364,6 +1364,14 @@ window.CyberCatMascot = {
         }
     },
 
+    isAllowedForRole(mascotaCfg, rol) {
+        if (!mascotaCfg || mascotaCfg.activo === false) return false;
+        const alc = mascotaCfg.alcance || 'todos';
+        if (alc === 'ninguno') return false;
+        if (alc === 'todos') return true;
+        return alc === rol;
+    },
+
     reproducirMiau() {
         try {
             const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -1632,90 +1640,106 @@ window.CyberCatMascot = {
         };
 
         if (nombre.startsWith('walk')) {
-            // CAMINATA EN 4 PATAS (mirando a la derecha)
-            const stepIdx = parseInt(nombre.replace('walk', ''), 10) || 1;
-            const phase = ((stepIdx - 1) / 4) * Math.PI * 2;
-            const legA = Math.sin(phase) * 9;
-            const legB = Math.sin(phase + Math.PI) * 9;
-            const bob = Math.abs(Math.sin(phase)) * 2.5;
-            const tailWag = Math.sin(phase) * 7;
+            // CAMINATA SUAVE EN 4 PATAS (60fps continuo)
+            const phase = nombre === 'walk'
+                ? ((this.frame || 0) * 0.0085) % (Math.PI * 2)
+                : (((parseInt(nombre.replace('walk', ''), 10) || 1) - 1) / 4) * Math.PI * 2;
+            const bob = Math.abs(Math.sin(phase)) * 1.8;
+            const tailWag = Math.sin(phase * 0.8) * 5;
 
-            // Cola curvada trasera
+            // Cola curvada trasera suave
             ctx.strokeStyle = darkPoint;
-            ctx.lineWidth = 9;
+            ctx.lineWidth = 8.5;
             ctx.beginPath();
-            ctx.moveTo(38, 84 - bob);
-            ctx.bezierCurveTo(18, 76 - bob, 14, 46 + tailWag, 26, 38 + tailWag);
+            ctx.moveTo(39, 85 - bob);
+            ctx.bezierCurveTo(20, 77 - bob, 16, 48 + tailWag, 28, 40 + tailWag);
             ctx.stroke();
             ctx.strokeStyle = strokeCol;
-            ctx.lineWidth = 2;
+            ctx.lineWidth = 1.8;
             ctx.stroke();
 
-            // Patas traseras (fondo)
-            const drawLeg = (xTop, xBot, col) => {
+            // Helper para patas articuladas con elevación natural al dar el paso
+            const drawLeg = (xTop, legPhase, col) => {
+                const stride = Math.sin(legPhase) * 6.5;
+                const lift = Math.max(0, -Math.cos(legPhase)) * 4.5;
+                const xBot = xTop + stride;
+                const yBot = 125 - lift;
+                const kneeX = (xTop + xBot) / 2 + stride * 0.25;
+                const kneeY = 110 - bob - lift * 0.5;
+
                 ctx.strokeStyle = strokeCol;
-                ctx.lineWidth = 2;
+                ctx.lineWidth = 1.9;
                 ctx.fillStyle = col;
                 ctx.beginPath();
-                ctx.moveTo(xTop - 5, 95 - bob);
-                ctx.lineTo(xBot - 5, 124);
-                ctx.arc(xBot, 125, 6, Math.PI, 0, true);
-                ctx.lineTo(xTop + 5, 95 - bob);
+                ctx.moveTo(xTop - 4.5, 95 - bob);
+                ctx.quadraticCurveTo(kneeX - 4.5, kneeY, xBot - 4.5, yBot - 1);
+                ctx.arc(xBot, yBot, 5, Math.PI, 0, true);
+                ctx.quadraticCurveTo(kneeX + 4.5, kneeY, xTop + 4.5, 95 - bob);
                 ctx.closePath();
                 ctx.fill();
                 ctx.stroke();
             };
 
-            drawLeg(44, 42 + legB, isSiames ? '#4a2511' : fillChest);
-            drawLeg(82, 84 + legA, isSiames ? '#4a2511' : fillChest);
+            // Patas del fondo (opuestas)
+            drawLeg(46, phase + Math.PI, isSiames ? '#4a2511' : fillChest);
+            drawLeg(80, phase, isSiames ? '#4a2511' : fillChest);
 
             // Cuerpo
             ctx.fillStyle = fillMain;
             ctx.strokeStyle = strokeCol;
-            ctx.lineWidth = 2.2;
+            ctx.lineWidth = 2.1;
             ctx.beginPath();
-            ctx.ellipse(66, 86 - bob, 31, 20, -0.06, 0, Math.PI * 2);
+            ctx.ellipse(65, 87 - bob, 30, 19, -0.04, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
 
             // Manchas tricolor / rayas
             if (isTricolor) {
                 ctx.fillStyle = '#f97316';
-                ctx.beginPath(); ctx.ellipse(54, 78 - bob, 10, 7, 0.3, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(53, 79 - bob, 10, 7, 0.3, 0, Math.PI * 2); ctx.fill();
                 ctx.fillStyle = '#111827';
-                ctx.beginPath(); ctx.ellipse(73, 88 - bob, 9, 6, -0.2, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(72, 89 - bob, 9, 6, -0.2, 0, Math.PI * 2); ctx.fill();
             } else if (isNaranja) {
                 ctx.strokeStyle = '#c2410c';
-                ctx.lineWidth = 2.5;
-                [52, 62, 72].forEach((sx) => {
-                    ctx.beginPath(); ctx.moveTo(sx, 68 - bob); ctx.lineTo(sx - 2, 77 - bob); ctx.stroke();
+                ctx.lineWidth = 2.4;
+                [51, 61, 71].forEach((sx) => {
+                    ctx.beginPath(); ctx.moveTo(sx, 69 - bob); ctx.lineTo(sx - 2, 78 - bob); ctx.stroke();
                 });
             }
 
             // Patas cercanas (primer plano)
-            drawLeg(48, 46 + legA, isSiames ? '#4a2511' : fillMain);
-            drawLeg(86, 88 + legB, isSiames ? '#4a2511' : fillMain);
+            drawLeg(50, phase, isSiames ? '#4a2511' : fillMain);
+            drawLeg(84, phase + Math.PI, isSiames ? '#4a2511' : fillMain);
 
-            // Pecho
+            // Pecho esponjoso
             ctx.fillStyle = fillChest;
             ctx.beginPath();
-            ctx.ellipse(89, 88 - bob, 10, 12, 0.2, 0, Math.PI * 2);
+            ctx.ellipse(87, 89 - bob, 10, 12, 0.15, 0, Math.PI * 2);
             ctx.fill();
 
-            // Cabeza
-            const hx = 96, hy = 58 - bob;
-            // Oreja trasera
+            // Cabeza proporcionada y orejas simétricas cómodas
+            const hx = 94, hy = 60 - bob;
+
+            // Oreja izquierda (atrás)
             ctx.fillStyle = darkPoint;
             ctx.strokeStyle = strokeCol;
-            ctx.lineWidth = 2;
+            ctx.lineWidth = 1.9;
             ctx.beginPath();
-            ctx.moveTo(hx - 14, hy - 10); ctx.lineTo(hx - 18, hy - 32); ctx.lineTo(hx - 2, hy - 18); ctx.closePath();
+            ctx.moveTo(hx - 15, hy - 11);
+            ctx.quadraticCurveTo(hx - 12, hy - 32, hx - 1, hy - 17);
+            ctx.closePath();
             ctx.fill(); ctx.stroke();
+            ctx.fillStyle = earPink;
+            ctx.beginPath();
+            ctx.moveTo(hx - 12, hy - 12);
+            ctx.quadraticCurveTo(hx - 10, hy - 25, hx - 3, hy - 16);
+            ctx.closePath();
+            ctx.fill();
 
             // Cabeza redonda
             ctx.fillStyle = fillMain;
             ctx.beginPath();
-            ctx.ellipse(hx, hy, 22, 19, 0, 0, Math.PI * 2);
+            ctx.ellipse(hx, hy, 22, 19.5, 0, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
 
@@ -1726,14 +1750,18 @@ window.CyberCatMascot = {
                 ctx.fill();
             }
 
-            // Oreja delantera
+            // Oreja derecha (adelante)
             ctx.fillStyle = darkPoint;
             ctx.beginPath();
-            ctx.moveTo(hx + 2, hy - 14); ctx.lineTo(hx + 12, hy - 34); ctx.lineTo(hx + 18, hy - 11); ctx.closePath();
+            ctx.moveTo(hx + 3, hy - 16);
+            ctx.quadraticCurveTo(hx + 12, hy - 33, hx + 17, hy - 11);
+            ctx.closePath();
             ctx.fill(); ctx.stroke();
             ctx.fillStyle = earPink;
             ctx.beginPath();
-            ctx.moveTo(hx + 5, hy - 14); ctx.lineTo(hx + 11, hy - 28); ctx.lineTo(hx + 15, hy - 13); ctx.closePath();
+            ctx.moveTo(hx + 5, hy - 15);
+            ctx.quadraticCurveTo(hx + 11, hy - 27, hx + 14, hy - 13);
+            ctx.closePath();
             ctx.fill();
 
             // Ojos (vista 3/4)
@@ -2023,9 +2051,7 @@ window.CyberCatMascot = {
             if (this.x >= maxX) { this.x = maxX; this.dir = -1; }
             if (this.x <= 12) { this.x = 12; this.dir = 1; }
 
-            const walkFrames = ['walk1', 'walk2', 'walk3', 'walk4'];
-            const spr = walkFrames[Math.floor(this.frame / 160) % 4];
-            this.dibujarSprite(spr);
+            this.dibujarSprite('walk');
 
             if (this.stateTimer <= 0) {
                 const r = Math.random();

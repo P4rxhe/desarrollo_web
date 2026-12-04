@@ -42,8 +42,11 @@ document.addEventListener('alpine:init', () => {
             setInterval(async () => {
                 try {
                     const res = await window.apiFetch('/api/precios', { skipAuthRedirect: true });
-                    if (res.ok && res.data && res.data.mascota) {
-                        window.CyberCatMascot.setEnabled(res.data.mascota.activo);
+                    if (res.ok && res.data) {
+                        if (res.data.tarifas) this.precios = res.data.tarifas;
+                        if (res.data.mascota) {
+                            window.CyberCatMascot.setEnabled(window.CyberCatMascot.isAllowedForRole(res.data.mascota, 'encargado'));
+                        }
                     }
                 } catch {}
             }, 8000);
@@ -90,7 +93,11 @@ document.addEventListener('alpine:init', () => {
                 if (resPCs.ok && Array.isArray(resPCs.data)) this.estadoPCs = resPCs.data;
                 if (resPrecios.ok && resPrecios.data) {
                     this.precios = resPrecios.data.tarifas || resPrecios.data;
-                    window.CyberCatMascot.setEnabled(resPrecios.data.mascota ? resPrecios.data.mascota.activo : true);
+                    window.CyberCatMascot.setEnabled(
+                        resPrecios.data.mascota
+                            ? window.CyberCatMascot.isAllowedForRole(resPrecios.data.mascota, 'encargado')
+                            : true
+                    );
                 }
                 if (resReservas.ok && Array.isArray(resReservas.data)) this.agenda = resReservas.data;
                 if (resCierres.ok && Array.isArray(resCierres.data)) this.historialCierres = resCierres.data;

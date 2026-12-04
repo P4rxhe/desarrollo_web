@@ -363,6 +363,12 @@
                 <div class="gato-card"><span>🥤 Bebida</span><strong style="font-size: 20px; color: #fbbf24;" x-text="'$' + (precios.bebida || 1200).toLocaleString()"></strong></div>
                 <div class="gato-card"><span>🍪 Snack</span><strong style="font-size: 20px; color: #fb923c;" x-text="'$' + (precios.snack || 800).toLocaleString()"></strong></div>
                 <div class="gato-card"><span>🖨️ Impresión (hoja)</span><strong style="font-size: 20px; color: #c084fc;" x-text="'$' + (precios.imprimir || 150).toLocaleString()"></strong></div>
+                <template x-for="it in itemsExtra" :key="it.id">
+                    <div class="gato-card">
+                        <span x-text="`${it.categoria === 'Bebida' ? '🥤' : (it.categoria === 'Servicio' ? '⚡' : '🍪')} ${it.nombre}`"></span>
+                        <strong style="font-size: 20px; color: #fde68a;" x-text="'$' + (it.precio || 0).toLocaleString()"></strong>
+                    </div>
+                </template>
             </div>
         </div>
     </section>

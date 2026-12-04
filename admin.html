@@ -62,7 +62,7 @@
     </div>
 
     <!-- ========================================================== -->
-    <!-- MENÚ PRINCIPAL DEL ADMINISTRADOR (4 MÓDULOS)               -->
+    <!-- MENÚ PRINCIPAL DEL ADMINISTRADOR (5 MÓDULOS)               -->
     <!-- ========================================================== -->
     <main class="contenido-panel" x-show="vista === 'menu'">
         <div class="grilla-botones">
@@ -71,10 +71,20 @@
                 <p x-text="t('modAdminPcs')"></p>
                 <small x-text="`${inventarioPCs.length} equipos en inventario`"></small>
             </div>
-            <div class="item-grilla" @click="abrirSeccion('sec-admin-precios', t('modAdminPrices'))">
+            <div class="item-grilla" @click="abrirSeccion('sec-admin-config', 'Configuración')">
+                <button type="button" style="display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid rgba(56, 189, 248, 0.35);">
+                    <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                </button>
+                <p>Configuración</p>
+                <small>Anuncios, mascota, cursor y ubicación</small>
+            </div>
+            <div class="item-grilla" @click="abrirSeccion('sec-admin-precios', 'Gestión de Precios')">
                 <button type="button" class="btn-admin-precios"></button>
-                <p x-text="t('modAdminPrices')"></p>
-                <small>Tarifas de PC, acompañantes y cafetería</small>
+                <p>Gestión de Precios</p>
+                <small>Tarifas base y nuevos productos</small>
             </div>
             <div class="item-grilla" @click="abrirSeccion('sec-admin-cuentas', t('modAdminAccounts'))">
                 <button type="button" class="btn-admin-cuentas"></button>
@@ -153,57 +163,58 @@
     </section>
 
     <!-- ========================================================== -->
-    <!-- MÓDULO 2: CONFIGURACIÓN DE PRECIOS                         -->
+    <!-- MÓDULO 2A: CONFIGURACIÓN GLOBAL (ANUNCIOS, MASCOTA, MAPA)  -->
     <!-- ========================================================== -->
-    <section class="contenido-panel" x-show="vista === 'sec-admin-precios'" style="display: none;">
+    <section class="contenido-panel" x-show="vista === 'sec-admin-config'" style="display: none;">
         <div class="tarjeta-trabajo" style="max-width: 820px; margin: 0 auto;">
-            <h2>💳 Actualizar Lista de Precios</h2>
+            <h2>⚙️ Configuración Global del Sistema</h2>
             <form @submit.prevent="guardarPrecios">
-                <div class="grilla-dos-cols">
-                    <div><label>Precio base por hora ($):</label><input type="number" x-model.number="precios.horaBase" required min="0"></div>
-                    <div><label>Valor extra por hora ($):</label><input type="number" x-model.number="precios.horaExtra" required min="0"></div>
-                    <div><label>Precio base acompañante ($):</label><input type="number" x-model.number="precios.gatoBase" required min="0"></div>
-                    <div><label>Acompañante extra ($):</label><input type="number" x-model.number="precios.gatoExtra" required min="0"></div>
-                    <div><label>Bebida ($):</label><input type="number" x-model.number="precios.bebida" required min="0"></div>
-                    <div><label>Snack ($):</label><input type="number" x-model.number="precios.snack" required min="0"></div>
-                    <div><label>Impresión por hoja ($):</label><input type="number" x-model.number="precios.imprimir" required min="0"></div>
-                    
+                <div style="display: flex; flex-direction: column; gap: 16px;">
                     <!-- Configuración Global de Anuncios para Clientes -->
-                    <div style="background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between;">
-                        <div>
-                            <label style="color: #38bdf8; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;">
-                                <span>📢 Anuncios en Clientes:</span>
-                                <span class="pill" :class="anuncios.activo ? 'pill-verde' : 'pill-ambar'" x-text="anuncios.activo ? 'Activado' : 'Desactivado'"></span>
+                    <div style="background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 12px; padding: 14px;">
+                        <label style="color: #38bdf8; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+                            <span>📢 Anuncios en Clientes (HOURTZ):</span>
+                            <span class="pill" :class="anuncios.activo ? 'pill-verde' : 'pill-ambar'" x-text="anuncios.activo ? 'Activado' : 'Desactivado'"></span>
+                        </label>
+                        <div class="grilla-tres-cols" style="align-items: center; gap: 10px;">
+                            <label style="display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: #cbd5e1; cursor: pointer; margin: 0;">
+                                <input type="checkbox" x-model="anuncios.activo" style="width: auto; margin: 0;"> Habilitar anuncios
                             </label>
-                            <div style="display: flex; gap: 8px; margin-bottom: 8px;">
-                                <label style="display: flex; align-items: center; gap: 4px; font-size: 13px; color: #cbd5e1; cursor: pointer;">
-                                    <input type="checkbox" x-model="anuncios.activo" style="width: auto; margin: 0;"> Habilitar
-                                </label>
-                                <select x-model="anuncios.modo" style="font-size: 12px; padding: 4px 8px; margin: 0;" :disabled="!anuncios.activo">
+                            <div>
+                                <label style="font-size: 12px; color: #94a3b8; margin: 0 0 4px;">Modo:</label>
+                                <select x-model="anuncios.modo" style="font-size: 13px; margin: 0;" :disabled="!anuncios.activo">
                                     <option value="permanente">Permanente (Izquierda)</option>
                                     <option value="popout">Pop-out / Emergente</option>
                                 </select>
                             </div>
+                            <div x-show="anuncios.activo && anuncios.modo === 'popout'">
+                                <label style="font-size: 12px; color: #94a3b8; margin: 0 0 4px;">Cada cuántos segundos:</label>
+                                <input type="number" x-model.number="anuncios.intervaloPopoutSeg" min="1" max="60" style="margin: 0;" placeholder="2">
+                            </div>
                         </div>
-                        <small style="color: #94a3b8; font-size: 11px;">Afecta a todos los clientes en tiempo real.</small>
+                        <small style="color: #94a3b8; font-size: 11.5px; display: block; margin-top: 8px;">Afecta a todos los clientes en tiempo real.</small>
                     </div>
 
-                    <!-- Configuración Global de Mascota Gato Pixel Art -->
-                    <div style="background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; grid-column: 1 / -1;">
-                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                    <!-- Configuración Global de Mascota Gato -->
+                    <div style="background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 12px; padding: 14px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px;">
                             <label style="color: #fbbf24; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px;">
-                                <span>🐾 Mascota Gato Pixel Art (Global):</span>
-                                <span class="pill" :class="mascota.activo ? 'pill-verde' : 'pill-ambar'" x-text="mascota.activo ? 'Activado' : 'Desactivado'"></span>
+                                <span>🐾 Mascota Gato:</span>
+                                <span class="pill" :class="mascota.alcance !== 'ninguno' ? 'pill-verde' : 'pill-ambar'" x-text="mascota.alcance !== 'ninguno' ? 'Habilitado' : 'Deshabilitado'"></span>
                             </label>
-                            <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #cbd5e1; cursor: pointer; margin: 0;">
-                                <input type="checkbox" x-model="mascota.activo" style="width: auto; margin: 0;"> Habilitar para todos (Cliente, Encargado y Admin)
-                            </label>
+                            <select x-model="mascota.alcance" @change="mascota.activo = (mascota.alcance !== 'ninguno')" style="width: auto; min-width: 240px; margin: 0;">
+                                <option value="todos">Habilitar para Todos</option>
+                                <option value="cliente">Solo para Clientes</option>
+                                <option value="encargado">Solo para Encargados</option>
+                                <option value="admin">Solo para Administradores</option>
+                                <option value="ninguno">Deshabilitado (Ninguno)</option>
+                            </select>
                         </div>
-                        <small style="color: #94a3b8; font-size: 11px; margin-top: 6px;">El gatito camina por el borde inferior, duerme (Zzz) y se puede agarrar y lanzar.</small>
+                        <small style="color: #94a3b8; font-size: 11.5px;">El gatito camina por el borde inferior, duerme (Zzz) y se puede agarrar y lanzar.</small>
                     </div>
 
                     <!-- Controles Exclusivos Admin Cero: Cursor Patita + Ubicación -->
-                    <div x-show="datosPerfil.isAdminCero" style="background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(168, 85, 247, 0.4); border-radius: 12px; padding: 14px; grid-column: 1 / -1;">
+                    <div x-show="datosPerfil.isAdminCero" style="background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(168, 85, 247, 0.4); border-radius: 12px; padding: 14px;">
                         <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px;">
                             <label style="color: #d8b4fe; font-weight: 700; margin: 0;">⚡ Controles Exclusivos Admin Cero</label>
                             <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #f8fafc; cursor: pointer; margin: 0;">
@@ -224,8 +235,79 @@
                         <input type="url" x-model="ubicacion.mapsUrl" placeholder="https://www.google.com/maps/...">
                     </div>
                 </div>
-                <div class="espacio-botones"><button type="submit" class="btn-exito">Guardar Cambios</button></div>
+                <div class="espacio-botones"><button type="submit" class="btn-exito">Guardar Configuración</button></div>
             </form>
+        </div>
+    </section>
+
+    <!-- ========================================================== -->
+    <!-- MÓDULO 2B: GESTIÓN DE PRECIOS Y PRODUCTOS                  -->
+    <!-- ========================================================== -->
+    <section class="contenido-panel" x-show="vista === 'sec-admin-precios'" style="display: none;">
+        <div class="tarjeta-trabajo" style="max-width: 820px; margin: 0 auto;">
+            <h2>💳 Lista de Precios Base</h2>
+            <form @submit.prevent="guardarPrecios">
+                <div class="grilla-dos-cols">
+                    <div><label>Precio base por hora ($):</label><input type="number" x-model.number="precios.horaBase" required min="0"></div>
+                    <div><label>Valor extra por hora ($):</label><input type="number" x-model.number="precios.horaExtra" required min="0"></div>
+                    <div><label>Precio base acompañante ($):</label><input type="number" x-model.number="precios.gatoBase" required min="0"></div>
+                    <div><label>Acompañante extra ($):</label><input type="number" x-model.number="precios.gatoExtra" required min="0"></div>
+                    <div><label>Bebida ($):</label><input type="number" x-model.number="precios.bebida" required min="0"></div>
+                    <div><label>Snack ($):</label><input type="number" x-model.number="precios.snack" required min="0"></div>
+                    <div><label>Impresión por hoja ($):</label><input type="number" x-model.number="precios.imprimir" required min="0"></div>
+                </div>
+                <div class="espacio-botones"><button type="submit" class="btn-exito">Guardar Precios Base</button></div>
+            </form>
+        </div>
+
+        <div class="tarjeta-trabajo" style="max-width: 820px; margin: 20px auto 0;">
+            <h2>🛒 Agregar y Editar Productos / Precios</h2>
+            <form @submit.prevent="agregarItemPrecio()" style="margin-bottom: 18px;">
+                <div class="grilla-tres-cols">
+                    <div>
+                        <label>Nombre del producto / servicio:</label>
+                        <input type="text" x-model="nuevoItemPrecio.nombre" required placeholder="Ej. Café Latte / Galleta">
+                    </div>
+                    <div>
+                        <label>Categoría:</label>
+                        <select x-model="nuevoItemPrecio.categoria">
+                            <option value="Snack">Snack</option>
+                            <option value="Bebida">Bebida</option>
+                            <option value="Servicio">Servicio</option>
+                            <option value="Otro">Otro</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Precio ($):</label>
+                        <input type="number" x-model.number="nuevoItemPrecio.precio" required min="0" placeholder="1500">
+                    </div>
+                </div>
+                <div class="espacio-botones"><button type="submit" class="btn-exito">+ Agregar Producto</button></div>
+            </form>
+
+            <div x-show="itemsExtra.length === 0" class="estado-alerta estado-vacio">No hay productos adicionales agregados todavía.</div>
+            <div class="tabla-wrapper" x-show="itemsExtra.length > 0">
+                <table class="tabla-datos">
+                    <thead>
+                        <tr><th>Producto</th><th>Categoría</th><th>Precio ($)</th><th>Acciones</th></tr>
+                    </thead>
+                    <tbody>
+                        <template x-for="item in itemsExtra" :key="item.id">
+                            <tr>
+                                <td><input type="text" x-model="item.nombre" style="margin: 0; padding: 6px 8px;"></td>
+                                <td x-text="item.categoria"></td>
+                                <td><input type="number" x-model.number="item.precio" min="0" style="margin: 0; padding: 6px 8px; max-width: 120px;"></td>
+                                <td>
+                                    <div class="acciones-tabla">
+                                        <button type="button" class="btn-exito" @click="guardarPrecios()">Guardar</button>
+                                        <button type="button" class="btn-peligro" @click="eliminarItemPrecio(item.id)">Eliminar</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </section>
 
