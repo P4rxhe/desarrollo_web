@@ -49,12 +49,17 @@ app.use((req, res, next) => {
 // Servir archivos estáticos del frontend
 app.use(express.static(__dirname));
 
-const clienteMongo = new MongoClient(MONGO_URI);
+const clienteMongo = new MongoClient(MONGO_URI, {
+  maxPoolSize: 20,
+  minPoolSize: 2,
+  serverSelectionTimeoutMS: 5000
+});
 
 let db;
 let clientesCollection;
 let encargadosCollection;
 let adminCollection;
+let preciosConfigCache = null;
 
 // =============================================================================
 // UTILIDADES DE SEGURIDAD, SANITIZACIÓN Y FECHAS
@@ -803,9 +808,12 @@ app.delete('/api/pcs/:id', autenticarJWT, requerirRol('admin'), async (req, res)
 // --- Precios, Tarifas y Configuración de Anuncios ---
 app.get('/api/precios', autenticarJWT, async (req, res) => {
   try {
+    if (preciosConfigCache) {
+      return res.json(preciosConfigCache);
+    }
     const doc = await db.collection('precios').findOne({});
     if (!doc) {
-      return res.json({
+      const def = {
         tarifas: await obtenerTarifasActuales(),
         itemsExtra: [],
         catalogo: [],
@@ -813,9 +821,11 @@ app.get('/api/precios', autenticarJWT, async (req, res) => {
         mascota: { activo: true, alcance: 'todos' },
         cursorPatita: { activo: true },
         ubicacion: UBICACION_DEFAULT
-      });
+      };
+      preciosConfigCache = def;
+      return res.json(def);
     }
-    return res.json({
+    const payload = {
       ...doc,
       itemsExtra: Array.isArray(doc.itemsExtra) ? doc.itemsExtra : [],
       anuncios: {
@@ -829,7 +839,9 @@ app.get('/api/precios', autenticarJWT, async (req, res) => {
       mascota: { activo: true, alcance: 'todos', ...(doc.mascota || {}) },
       cursorPatita: doc.cursorPatita || { activo: true },
       ubicacion: doc.ubicacion || UBICACION_DEFAULT
-    });
+    };
+    preciosConfigCache = payload;
+    return res.json(payload);
   } catch (err) {
     return res.status(500).json({ mensaje: 'Error al consultar precios.' });
   }
@@ -934,14 +946,29 @@ async function actualizarPreciosHandler(req, res) {
     }
 
     const docActualizado = await db.collection('precios').findOne({});
-    return res.json({
-      mensaje: 'Configuración actualizada correctamente.',
-      tarifas: docActualizado.tarifas,
+    preciosConfigCache = {
+      ...docActualizado,
       itemsExtra: Array.isArray(docActualizado.itemsExtra) ? docActualizado.itemsExtra : [],
-      anuncios: docActualizado.anuncios,
+      anuncios: {
+        activo: false,
+        modo: 'permanente',
+        intervaloPopoutSeg: 2,
+        titulo: 'HOURTZ',
+        url: 'http://184.197.72.83/',
+        ...(docActualizado.anuncios || {})
+      },
       mascota: docActualizado.mascota || { activo: true, alcance: 'todos' },
       cursorPatita: docActualizado.cursorPatita || { activo: true },
       ubicacion: docActualizado.ubicacion || UBICACION_DEFAULT
+    };
+    return res.json({
+      mensaje: 'Configuración actualizada correctamente.',
+      tarifas: preciosConfigCache.tarifas,
+      itemsExtra: preciosConfigCache.itemsExtra,
+      anuncios: preciosConfigCache.anuncios,
+      mascota: preciosConfigCache.mascota,
+      cursorPatita: preciosConfigCache.cursorPatita,
+      ubicacion: preciosConfigCache.ubicacion
     });
   } catch (error) {
     return res.status(500).json({ mensaje: 'Error al actualizar precios y configuración: ' + error.message });
@@ -1614,6 +1641,8 @@ async function iniciarServidor() {
     db.collection('reservas').createIndex({ estado: 1 }).catch(() => {}),
     db.collection('sesiones').createIndex({ pc: 1 }).catch(() => {}),
     db.collection('sesiones').createIndex({ cerrado: 1 }).catch(() => {}),
+    db.collection('pedidos_log').createIndex({ fecha: -1 }).catch(() => {}),
+    db.collection('cierres_caja').createIndex({ fecha: -1 }).catch(() => {}),
     db.collection('gatos').createIndex({ nombre: 1 }).catch(() => {})
   ]);
 

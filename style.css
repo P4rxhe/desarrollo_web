@@ -780,6 +780,7 @@ button:disabled {
 .btn-cierre-caja { background-image: url('0_imagenes/cierre-caja.png'); }
 .btn-admin-equipos { background-image: url('0_imagenes/admin-equipos.png'); }
 .btn-admin-precios { background-image: url('0_imagenes/admin-precios.png'); }
+.btn-admin-config { background-image: url('0_imagenes/admin_config.png'); }
 .btn-admin-cuentas { background-image: url('0_imagenes/admin-cuentas.png'); }
 .btn-admin-gatos { background-image: url('0_imagenes/admin-gatos.png'); }
 .btn-admin-ganancias { background-image: url('0_imagenes/admin-ganancias.png'); }

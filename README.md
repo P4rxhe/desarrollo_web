@@ -7,9 +7,9 @@ Plataforma web integral para la gestión y operación de un **Ciber Café de Gat
 ## Datos de Entrega (Canvas)
 
 - **Proyecto seleccionado:** CyberCaté (Ciber Café con Acompañantes Felinos)
-- **Repositorio GitHub:** https://github.com/CocaFM/DesarrolloWeb
-- **URL Pública / Elastic IP:** `http://<TU_ELASTIC_IP>` *(completar tras desplegar en AWS)*
-- **Integrantes:** *(Completar con los nombres del equipo)*
+- **Repositorio GitHub:** https://github.com/P4rxhe/desarrollo_web
+- **URL Pública / Elastic IP:** `http://18.213.223.195`
+- **Integrantes:** Vicente Valenzuela, Felipe Muñoz, Martín Aguilera
 
 ---
 
@@ -73,8 +73,8 @@ Plataforma web integral para la gestión y operación de un **Ciber Café de Gat
   - `GET /api/gatos`, `GET /api/pcs`, `GET /api/precios` *(Cualquier usuario autenticado)*
   - `POST /api/pcs`, `DELETE /api/pcs/:id`, `POST /api/gatos`, `DELETE /api/gatos/:id`, `POST /api/precios` *(Solo `admin`)*
   - `PATCH /api/pcs/:id`, `PUT /api/gatos/:id`, `PATCH /api/gatos/:id` *(`encargado` o `admin`)*
-- **Sesiones en Vivo y Caja (`encargado` o `admin`):**
-  - `GET /api/sesiones`, `POST /api/sesiones`, `PATCH /api/sesiones/:id/modificar`, `PATCH /api/sesiones/:id/terminar`
+- **Sesiones en Vivo, Pedidos y Caja (`encargado` o `admin`):**
+  - `GET /api/sesiones`, `GET /api/sesiones/pedidos`, `POST /api/sesiones`, `PATCH /api/sesiones/:id/modificar`, `PATCH /api/sesiones/:id/terminar`
   - `GET /api/cierres`, `POST /api/cierres`
 - **Gestión de Cuentas (`admin`, con jerarquía Admin Cero):**
   - `GET /api/cuentas`, `GET /api/usuarios`, `GET /api/encargados`
@@ -89,9 +89,10 @@ Plataforma web integral para la gestión y operación de un **Ciber Café de Gat
 - `administradores` — Cuentas administrativas (`id`, `nombre`, `correo`, `passwordHash`, `isAdminCero`, `master`).
 - `gatos` — Catálogo, asistencia y estado de los acompañantes felinos.
 - `pcs` — Inventario y estado en tiempo real de cada computador (`Disponible`, `Ocupado`, `Mantenimiento`).
-- `precios` — Tarifas base, extras y productos de cafetería.
+- `precios` — Tarifas base, productos extra (`itemsExtra`), anuncios, mascota, cursor y ubicación.
 - `reservas` — Reservas asociadas a `usuarioId` y `correo`, con detalle de descuento de cumpleaños.
 - `sesiones` — Sesiones presenciales activas y del turno actual.
+- `pedidos_log` — Registro cronológico en vivo de pedidos y modificaciones de sesión.
 - `cierres_caja` — Historial de cierres de turno registrados.
 
 ---
