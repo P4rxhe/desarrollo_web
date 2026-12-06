@@ -1347,6 +1347,44 @@ button:disabled {
     animation: ledPulse 2.6s infinite;
 }
 
+.btn-rojo-esquina {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    width: 52px !important;
+    height: 52px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: radial-gradient(circle at 30% 30%, #f87171, #dc2626) !important;
+    border: 2px solid rgba(255, 255, 255, 0.35) !important;
+    border-radius: 50% !important;
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.55);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: ledPulse 2.6s infinite;
+}
+
+.btn-azul-esquina {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 52px !important;
+    height: 52px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: radial-gradient(circle at 30% 30%, #60a5fa, #2563eb) !important;
+    border: 2px solid rgba(255, 255, 255, 0.35) !important;
+    border-radius: 50% !important;
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.55);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: ledPulse 2.6s infinite;
+}
+
 .overlay-imagen-temporal {
     position: fixed;
     inset: 0;
@@ -2253,20 +2291,25 @@ body.cursor-patita.cursor-patita-apretando * {
 /* ========================================================================== */
 .cat-custom-box {
     margin-top: 12px;
-    padding: 12px;
+    padding: 14px;
     border-radius: 14px;
     background: rgba(15, 23, 42, 0.65);
     border: 1px solid rgba(56, 189, 248, 0.25);
     display: flex;
-    align-items: center;
-    gap: 14px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+}
+
+.cat-custom-box select {
+    width: 100%;
+    min-width: 170px;
+    white-space: nowrap;
 }
 
 .cat-preview-mini {
     width: 72px;
     height: 72px;
-    image-rendering: pixelated;
-    image-rendering: crisp-edges;
     background: rgba(30, 41, 59, 0.7);
     border-radius: 12px;
     border: 1px solid rgba(255, 255, 255, 0.15);

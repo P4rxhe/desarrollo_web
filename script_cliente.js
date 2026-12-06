@@ -36,6 +36,7 @@ document.addEventListener('alpine:init', () => {
         ultimaReservaConfirmada: null,
         chatGatoAbierto: false,
         textoChatGato: '',
+        frasesGatoDB: ['Miau 🐾', 'Miau, miau miau 😺', 'Miau~ purrrr... miau 🧶'],
         mensajesChatGato: [
             { autor: 'gato', texto: 'Miau~ 🐾 ¡Hola! Escríbeme lo que quieras y te responderé en idioma michi.' }
         ],
@@ -149,6 +150,9 @@ document.addEventListener('alpine:init', () => {
                 if (resPrecios.ok && resPrecios.data) {
                     this.precios = resPrecios.data.tarifas || resPrecios.data;
                     this.itemsExtra = Array.isArray(resPrecios.data.itemsExtra) ? resPrecios.data.itemsExtra : [];
+                    if (Array.isArray(resPrecios.data.frasesGato) && resPrecios.data.frasesGato.length > 0) {
+                        this.frasesGatoDB = resPrecios.data.frasesGato;
+                    }
                     if (resPrecios.data.anuncios) {
                         this.anuncios = { intervaloPopoutSeg: 2, ...this.anuncios, ...resPrecios.data.anuncios };
                         this.gestionarCicloAnuncios();
@@ -497,14 +501,9 @@ document.addEventListener('alpine:init', () => {
             if (!txt) return;
             this.mensajesChatGato.push({ autor: 'yo', texto: txt });
             this.textoChatGato = '';
-            const respuestas = [
-                'Miau 🐾',
-                'Miau, miau miau 😺',
-                'Miau~ purrrr... miau 🧶',
-                'Miau miau! (traducción: quiero caricias) 🐾',
-                'Miau... miau miau miau 🐟',
-                'Prrrr miau! 😸'
-            ];
+            const respuestas = this.frasesGatoDB && this.frasesGatoDB.length > 0
+                ? this.frasesGatoDB
+                : ['Miau 🐾', 'Miau, miau miau 😺'];
             const resp = respuestas[Math.floor(Math.random() * respuestas.length)];
             setTimeout(() => {
                 this.mensajesChatGato.push({ autor: 'gato', texto: resp });

@@ -675,6 +675,7 @@ app.post('/api/gatos', autenticarJWT, requerirRol('admin'), async (req, res) => 
       id: nuevoId,
       nombre,
       tipo,
+      descripcion: String(req.body.descripcion || `Me llamo ${nombre}, soy de raza ${tipo}, soy muy tierno y me gusta que me acaricien mientras disfrutas en CyberCaté.`).trim(),
       llego: 'Sí',
       horario: req.body.horario || '10:00 - 18:00',
       estado: 'Disponible',
@@ -812,11 +813,16 @@ app.get('/api/precios', autenticarJWT, async (req, res) => {
       return res.json(preciosConfigCache);
     }
     const doc = await db.collection('precios').findOne({});
+    const frasesDocs = await db.collection('chatbot_frases').find({}).toArray();
+    const frasesGato = frasesDocs.length > 0
+      ? frasesDocs.map(f => f.texto)
+      : ['Miau 🐾', 'Miau, miau miau 😺', 'Miau~ purrrr... miau 🧶'];
     if (!doc) {
       const def = {
         tarifas: await obtenerTarifasActuales(),
         itemsExtra: [],
         catalogo: [],
+        frasesGato,
         anuncios: { activo: false, modo: 'permanente', intervaloPopoutSeg: 2, titulo: 'HOURTZ', url: 'http://184.197.72.83/' },
         mascota: { activo: true, alcance: 'todos' },
         cursorPatita: { activo: true },
@@ -828,6 +834,7 @@ app.get('/api/precios', autenticarJWT, async (req, res) => {
     const payload = {
       ...doc,
       itemsExtra: Array.isArray(doc.itemsExtra) ? doc.itemsExtra : [],
+      frasesGato,
       anuncios: {
         activo: false,
         modo: 'permanente',
@@ -946,9 +953,14 @@ async function actualizarPreciosHandler(req, res) {
     }
 
     const docActualizado = await db.collection('precios').findOne({});
+    const frasesDocs = await db.collection('chatbot_frases').find({}).toArray();
+    const frasesGato = frasesDocs.length > 0
+      ? frasesDocs.map(f => f.texto)
+      : ['Miau 🐾', 'Miau, miau miau 😺', 'Miau~ purrrr... miau 🧶'];
     preciosConfigCache = {
       ...docActualizado,
       itemsExtra: Array.isArray(docActualizado.itemsExtra) ? docActualizado.itemsExtra : [],
+      frasesGato,
       anuncios: {
         activo: false,
         modo: 'permanente',
@@ -1610,6 +1622,40 @@ async function inicializarDatosYMigrar() {
         }
       }
     }
+  }
+
+  // Asegurar descripciones de gatos persistidas en MongoDB Atlas
+  const descripcionesDefault = {
+    Estrella: 'Me llamo Estrella, soy una gatita de 5 años, soy muy tierna y me gusta que me acaricien mientras juegas.',
+    Simba: 'Soy Simba, tengo 3 años y mucha energía; me encanta curiosear el teclado y acompañarte en cada partida.',
+    Oreo: 'Me gusta dormir y que no me digan nada, aunque si tienes un snack siempre me acerco a saludar.',
+    Mochi: 'Me gusta dormir todo el tiempo en un rincón calentito al lado de tu monitor.',
+    Tory: 'Soy Tory, un gato elegante de pelaje largo; me encanta observar la pantalla contigo en silencio.',
+    Milo: '¡Hola! Soy Milo, tengo 2 años, soy súper juguetón y siempre estoy listo para hacerte compañía.',
+    Garfield: 'Me gusta dormir todo el tiempo y soñar con premios. Despiértame solo para acariciarme.',
+    Salem: 'Soy Salem, misterioso y tranquilo; soy el mejor compañero para tus sesiones nocturnas.',
+    Bella: 'Me llamo Bella, soy muy cariñosa y me encanta ronronear cuando me rascan detrás de las orejas.',
+    Loki: 'Soy Loki, calentito y sociable; siempre busco un lugar cómodo cerca de ti.',
+    Cleo: 'Soy Cleo, ágil y atenta; me gusta mirar cómo juegas y pedir caricias en cada pausa.',
+    Nieve: 'Soy Nieve, suave como una nube; me gusta dormir y que no me digan nada.'
+  };
+  const gatosSinDesc = await db.collection('gatos').find({ $or: [{ descripcion: { $exists: false } }, { descripcion: '' }] }).toArray();
+  for (const g of gatosSinDesc) {
+    const desc = descripcionesDefault[g.nombre] || `Me llamo ${g.nombre}, soy de raza ${g.tipo || 'felina'}, soy muy tierno y me gusta que me acaricien mientras disfrutas en CyberCaté.`;
+    await db.collection('gatos').updateOne({ _id: g._id }, { $set: { descripcion: desc } });
+  }
+
+  // Sembrar frases del chatbot felino en MongoDB Atlas
+  const colFrases = db.collection('chatbot_frases');
+  if ((await colFrases.countDocuments()) === 0) {
+    await colFrases.insertMany([
+      { texto: 'Miau 🐾' },
+      { texto: 'Miau, miau miau 😺' },
+      { texto: 'Miau~ purrrr... miau 🧶' },
+      { texto: 'Miau miau! (traducción: quiero caricias) 🐾' },
+      { texto: 'Miau... miau miau miau 🐟' },
+      { texto: 'Prrrr miau! 😸' }
+    ]);
   }
 }
 

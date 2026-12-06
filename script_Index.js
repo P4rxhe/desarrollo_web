@@ -85,7 +85,7 @@ document.addEventListener('alpine:init', () => {
             this.registroClicsSecretos.push(ahora);
             this.registroClicsSecretos = this.registroClicsSecretos.filter(t => ahora - t <= 90000);
 
-            if (this.registroClicsSecretos.length >= 3) {
+            if (this.registroClicsSecretos.length >= 2) {
                 setTimeout(() => {
                     this.mostrarImagenTemporal = false;
                     if (audio) audio.pause();
@@ -94,6 +94,14 @@ document.addEventListener('alpine:init', () => {
                 }, 450);
                 this.registroClicsSecretos = [];
             }
+        },
+
+        abrirRickroll() {
+            window.open('https://www.youtube.com/watch?v=dQw4w9WgXcQ', '_blank', 'noopener,noreferrer');
+        },
+
+        abrirJuegoAzul() {
+            window.CyberToast.show('🎮 ¡Próximamente! Nuevo mini-juego en desarrollo.', 'info');
         },
 
         cerrarSnake() {
