@@ -243,24 +243,23 @@
         </div>
     </div>
 
-    <!-- Modal superpuesto de Five Nights at Freddy's 1 (60 FPS + Audio Web) -->
+    <!-- Modal superpuesto de Five Nights at Freddy's 1 (Juego Original en Navegador) -->
     <div class="overlay-snake" x-show="mostrarFnaf" style="display: none;">
-        <div class="modal-snake-contenido" style="max-width: 960px; width: 95vw;">
+        <div class="modal-snake-contenido" style="max-width: 1020px; width: 96vw;">
             <div class="snake-topbar" style="margin-bottom: 10px;">
-                <strong style="color: #60a5fa; font-size: 16px;">🐻 Five Nights at Freddy's 1 · 60 FPS</strong>
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <button type="button" class="btn-snake-mini" @click="alternarSonidoFnaf()" x-text="fnafMuted ? '🔇 Activar Sonido' : '🔊 Sonido ON'"></button>
-                    <button type="button" class="btn-snake-mini" @click="reiniciarFnaf()">↻ Reiniciar</button>
-                    <a :href="fnafUrl" target="_blank" rel="noopener noreferrer" class="btn-snake-mini" style="text-decoration: none;">↗ Web Externa</a>
+                <strong style="color: #7dd3fc; font-size: 17px; font-family: var(--fuente-bienvenido), sans-serif;">🐻 Five Nights at Freddy's 1</strong>
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <a :href="fnafUrl" target="_blank" rel="noopener noreferrer" class="btn-snake-mini" style="text-decoration: none; color: #bae6fd !important; background: rgba(56, 189, 248, 0.22) !important; border: 1px solid #7dd3fc !important; font-family: var(--fuente-bienvenido), sans-serif; font-weight: 700; letter-spacing: 0.3px;">
+                        ↗ Abrir Juego en Web Externa
+                    </a>
                     <span class="boton-cerrar-snake" @click="cerrarFnaf()">&times;</span>
                 </div>
             </div>
-            <canvas id="lienzo-fnaf" width="900" height="540" style="width: 100%; height: auto; max-height: 75vh; border: 2px solid #3b82f6; border-radius: 12px; background: #05070b; display: block; cursor: crosshair;"></canvas>
+            <iframe :src="mostrarFnaf ? fnafUrl : ''" allow="autoplay; fullscreen; gamepad" style="width: 100%; height: 76vh; border: 2px solid #38bdf8; border-radius: 12px; background: #000;" allowfullscreen></iframe>
         </div>
     </div>
 
-    <script src="app_common.js?v=20261213"></script>
-    <script src="fnaf_game.js?v=20261213"></script>
-    <script src="script_Index.js?v=20261213"></script>
+    <script src="app_common.js?v=20261214"></script>
+    <script src="script_Index.js?v=20261214"></script>
 </body>
 </html>
