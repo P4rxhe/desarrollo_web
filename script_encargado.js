@@ -21,6 +21,8 @@ document.addEventListener('alpine:init', () => {
 
         registroClientes: [],
         pedidosLog: [],
+        sugerencias: [],
+        modalSugerencias: false,
         estadoGatos: [],
         estadoPCs: [],
         agenda: [],
@@ -74,7 +76,7 @@ document.addEventListener('alpine:init', () => {
             this.cargando = true;
             this.errorCarga = '';
             try {
-                const [resPerfil, resGatos, resPCs, resPrecios, resReservas, resCierres, resSesiones, resPedidos] = await Promise.all([
+                const [resPerfil, resGatos, resPCs, resPrecios, resReservas, resCierres, resSesiones, resPedidos, resSug] = await Promise.all([
                     window.apiFetch('/api/perfil'),
                     window.apiFetch('/api/gatos'),
                     window.apiFetch('/api/pcs'),
@@ -82,7 +84,8 @@ document.addEventListener('alpine:init', () => {
                     window.apiFetch('/api/reservas'),
                     window.apiFetch('/api/cierres'),
                     window.apiFetch('/api/sesiones'),
-                    window.apiFetch('/api/sesiones/pedidos')
+                    window.apiFetch('/api/sesiones/pedidos'),
+                    window.apiFetch('/api/sugerencias')
                 ]);
 
                 if (resPerfil.ok && resPerfil.data) {
@@ -103,11 +106,20 @@ document.addEventListener('alpine:init', () => {
                 if (resCierres.ok && Array.isArray(resCierres.data)) this.historialCierres = resCierres.data;
                 if (resSesiones.ok && Array.isArray(resSesiones.data)) this.registroClientes = resSesiones.data;
                 if (resPedidos && resPedidos.ok && Array.isArray(resPedidos.data)) this.pedidosLog = resPedidos.data;
+                if (resSug && resSug.ok && Array.isArray(resSug.data)) this.sugerencias = resSug.data;
             } catch (err) {
                 this.errorCarga = 'Error al cargar datos del servidor.';
             } finally {
                 this.cargando = false;
             }
+        },
+
+        async abrirBuzonSugerencias() {
+            this.modalSugerencias = true;
+            try {
+                const res = await window.apiFetch('/api/sugerencias', { skipAuthRedirect: true });
+                if (res.ok && Array.isArray(res.data)) this.sugerencias = res.data;
+            } catch {}
         },
 
         // Navegación

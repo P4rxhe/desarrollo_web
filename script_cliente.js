@@ -34,6 +34,9 @@ document.addEventListener('alpine:init', () => {
         },
         cursorPatita: { activo: false },
         ultimaReservaConfirmada: null,
+        modalSugerencia: false,
+        enviandoSugerencia: false,
+        sugerenciaForm: { mensaje: '', anonimo: true },
         chatGatoAbierto: false,
         textoChatGato: '',
         frasesGatoDB: ['Miau 🐾', 'Miau, miau miau 😺', 'Miau~ purrrr... miau 🧶'],
@@ -515,6 +518,32 @@ document.addEventListener('alpine:init', () => {
                 window.CyberPDF.descargarBoletoReserva(res);
             } else {
                 window.CyberToast.show('El módulo PDF aún se está cargando.', 'warning');
+            }
+        },
+
+        async enviarSugerencia() {
+            const msg = (this.sugerenciaForm.mensaje || '').trim();
+            if (msg.length < 3) return;
+            this.enviandoSugerencia = true;
+            try {
+                const { ok, data } = await window.apiFetch('/api/sugerencias', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        mensaje: msg,
+                        anonimo: Boolean(this.sugerenciaForm.anonimo)
+                    })
+                });
+                if (ok) {
+                    this.sugerenciaForm.mensaje = '';
+                    this.modalSugerencia = false;
+                    window.CyberToast.show(data.mensaje || '¡Sugerencia enviada!', 'success');
+                } else {
+                    window.CyberToast.show(data.mensaje || 'No se pudo enviar la sugerencia.', 'error');
+                }
+            } catch {
+                window.CyberToast.show('Error de conexión al enviar sugerencia.', 'error');
+            } finally {
+                this.enviandoSugerencia = false;
             }
         },
 

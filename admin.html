@@ -620,6 +620,45 @@
         </div>
     </div>
 
+    <!-- Buzón de Sugerencias (Admin: Ver, Solucionar y Eliminar) -->
+    <button type="button" class="btn-buzon-esquina" @click="abrirBuzonSugerencias()" title="Buzón de sugerencias">
+        📬 Sugerencias
+        <span class="buzon-badge" x-show="sugerenciasPendientesCount > 0" x-text="sugerenciasPendientesCount"></span>
+    </button>
+
+    <div class="modal-superpuesto" x-show="modalSugerencias" style="display: none;" x-transition>
+        <div class="modal-contenido" style="max-width: 620px;" @click.outside="modalSugerencias = false">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+                <h3 style="margin: 0;">📬 Buzón de Sugerencias</h3>
+                <button type="button" class="btn-peligro" style="width: auto; margin: 0; padding: 6px 12px; font-size: 12px;" x-show="sugerencias.length > 0" @click="eliminarTodasSugerencias()">
+                    🗑 Eliminar Todas
+                </button>
+            </div>
+            <div x-show="sugerencias.length === 0" class="estado-alerta estado-vacio">No hay sugerencias en el buzón.</div>
+            <div style="max-height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;" x-show="sugerencias.length > 0">
+                <template x-for="s in sugerencias" :key="s.id">
+                    <div style="background: rgba(15,23,42,0.78); border: 1px solid rgba(56,189,248,0.28); border-radius: 12px; padding: 12px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: #94a3b8; margin-bottom: 6px;">
+                            <strong style="color: #38bdf8;" x-text="s.anonimo ? '🕵️ Anónimo' : ('👤 ' + s.autorNombre)"></strong>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span class="pill" :class="s.estado === 'solucionado' ? 'pill-verde' : 'pill-ambar'" x-text="s.estado === 'solucionado' ? 'Solucionado' : 'Pendiente'"></span>
+                                <span x-text="s.horaStr"></span>
+                            </div>
+                        </div>
+                        <p style="margin: 0 0 10px; font-size: 13.5px; color: #f8fafc;" x-text="s.mensaje"></p>
+                        <div style="display: flex; gap: 8px;">
+                            <button type="button" class="btn-exito" style="width: auto; margin: 0; padding: 5px 10px; font-size: 12px;" x-show="s.estado !== 'solucionado'" @click="marcarSugerenciaSolucionada(s.id)">✓ Solucionado</button>
+                            <button type="button" class="btn-peligro" style="width: auto; margin: 0; padding: 5px 10px; font-size: 12px;" @click="eliminarSugerencia(s.id)">🗑 Eliminar</button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+            <div style="margin-top: 16px;">
+                <button type="button" class="btn-secundario" @click="modalSugerencias = false">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
     <script src="app_common.js?v=20261212"></script>
     <script src="script_admin.js?v=20261212"></script>
 </body>

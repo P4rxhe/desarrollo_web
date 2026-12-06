@@ -1866,6 +1866,36 @@ button:disabled {
 /* ========================================================================== */
 /* RESPONSIVO PANTALLAS PEQUEÑAS                                              */
 /* ========================================================================== */
+.btn-buzon-esquina {
+    position: fixed;
+    bottom: 24px;
+    left: 24px;
+    width: auto !important;
+    padding: 10px 16px !important;
+    margin: 0 !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1) !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    z-index: 1550;
+    cursor: pointer;
+}
+.btn-buzon-esquina:hover { transform: translateY(-2px); }
+.buzon-badge {
+    background: #ef4444;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+}
+
 @media (max-width: 768px) {
     .cabecera-dashboard { padding: 10px 14px; }
     .badge-rol-nav { display: none; }
@@ -2001,6 +2031,36 @@ button:disabled {
     margin: 0;
     padding: 0;
     accent-color: #38bdf8;
+}
+
+.btn-buzon-esquina {
+    position: fixed;
+    bottom: 24px;
+    left: 24px;
+    width: auto !important;
+    padding: 10px 16px !important;
+    margin: 0 !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1) !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    z-index: 1550;
+    cursor: pointer;
+}
+.btn-buzon-esquina:hover { transform: translateY(-2px); }
+.buzon-badge {
+    background: #ef4444;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
 }
 
 @media (max-width: 768px) {
@@ -2225,6 +2285,36 @@ body.layout-panel .cyber-footer-tab {
     color: #e2e8f0;
     font-style: italic;
     margin-bottom: 16px;
+}
+
+.btn-buzon-esquina {
+    position: fixed;
+    bottom: 24px;
+    left: 24px;
+    width: auto !important;
+    padding: 10px 16px !important;
+    margin: 0 !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1) !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    z-index: 1550;
+    cursor: pointer;
+}
+.btn-buzon-esquina:hover { transform: translateY(-2px); }
+.buzon-badge {
+    background: #ef4444;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
 }
 
 @media (max-width: 768px) {
@@ -2473,6 +2563,36 @@ body.cursor-patita.cursor-patita-apretando * {
     height: 100%;
     border: 0;
     pointer-events: none;
+}
+
+.btn-buzon-esquina {
+    position: fixed;
+    bottom: 24px;
+    left: 24px;
+    width: auto !important;
+    padding: 10px 16px !important;
+    margin: 0 !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1) !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    z-index: 1550;
+    cursor: pointer;
+}
+.btn-buzon-esquina:hover { transform: translateY(-2px); }
+.buzon-badge {
+    background: #ef4444;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
 }
 
 @media (max-width: 768px) {

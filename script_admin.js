@@ -37,6 +37,8 @@ document.addEventListener('alpine:init', () => {
         cursorPatita: { activo: false },
         cuentasSistema: [],
         inventarioGatos: [],
+        sugerencias: [],
+        modalSugerencias: false,
 
         nuevoPC: { id: '', categoria: 'Gamer RTX', estado: 'Disponible' },
         nuevaCuenta: { rol: 'encargado', nombre: '', nickname: '', correo: '', pass: '', turno: 'Por definir' },
@@ -76,12 +78,13 @@ document.addEventListener('alpine:init', () => {
             this.cargando = true;
             this.errorCarga = '';
             try {
-                const [resPerfil, resPCs, resPrecios, resCuentas, resGatos] = await Promise.all([
+                const [resPerfil, resPCs, resPrecios, resCuentas, resGatos, resSug] = await Promise.all([
                     window.apiFetch('/api/perfil'),
                     window.apiFetch('/api/pcs'),
                     window.apiFetch('/api/precios'),
                     window.apiFetch('/api/cuentas'),
-                    window.apiFetch('/api/gatos')
+                    window.apiFetch('/api/gatos'),
+                    window.apiFetch('/api/sugerencias')
                 ]);
 
                 if (resPerfil.ok && resPerfil.data) {
@@ -108,11 +111,56 @@ document.addEventListener('alpine:init', () => {
                 }
                 if (resCuentas.ok && Array.isArray(resCuentas.data)) this.cuentasSistema = resCuentas.data;
                 if (resGatos.ok && Array.isArray(resGatos.data)) this.inventarioGatos = resGatos.data;
+                if (resSug && resSug.ok && Array.isArray(resSug.data)) this.sugerencias = resSug.data;
             } catch (err) {
                 this.errorCarga = 'Error al cargar datos del panel administrador.';
             } finally {
                 this.cargando = false;
             }
+        },
+
+        get sugerenciasPendientesCount() {
+            return this.sugerencias.filter(s => s.estado !== 'solucionado').length;
+        },
+
+        async abrirBuzonSugerencias() {
+            this.modalSugerencias = true;
+            try {
+                const res = await window.apiFetch('/api/sugerencias', { skipAuthRedirect: true });
+                if (res.ok && Array.isArray(res.data)) this.sugerencias = res.data;
+            } catch {}
+        },
+
+        async marcarSugerenciaSolucionada(id) {
+            try {
+                const { ok } = await window.apiFetch(`/api/sugerencias/${encodeURIComponent(id)}`, { method: 'PATCH' });
+                if (ok) {
+                    const item = this.sugerencias.find(s => s.id === id);
+                    if (item) item.estado = 'solucionado';
+                    window.CyberToast.show('Sugerencia marcada como solucionada.', 'success');
+                }
+            } catch {}
+        },
+
+        async eliminarSugerencia(id) {
+            try {
+                const { ok } = await window.apiFetch(`/api/sugerencias/${encodeURIComponent(id)}`, { method: 'DELETE' });
+                if (ok) {
+                    this.sugerencias = this.sugerencias.filter(s => s.id !== id);
+                    window.CyberToast.show('Sugerencia eliminada.', 'info');
+                }
+            } catch {}
+        },
+
+        async eliminarTodasSugerencias() {
+            if (!confirm('¿Eliminar todas las sugerencias del buzón?')) return;
+            try {
+                const { ok } = await window.apiFetch('/api/sugerencias', { method: 'DELETE' });
+                if (ok) {
+                    this.sugerencias = [];
+                    window.CyberToast.show('Buzón vaciado.', 'info');
+                }
+            } catch {}
         },
 
         // Filtros reactivos

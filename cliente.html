@@ -550,6 +550,29 @@
         </div>
     </div>
 
+    <!-- Botón flotante de Sugerencias -->
+    <button type="button" class="btn-buzon-esquina" @click="modalSugerencia = true" title="Enviar sugerencia">
+        💡 Sugerencias
+    </button>
+
+    <!-- Modal de Sugerencias (Cliente) -->
+    <div class="modal-superpuesto" x-show="modalSugerencia" style="display: none;" x-transition>
+        <div class="modal-contenido" @click.outside="modalSugerencia = false">
+            <h3>💡 Buzón de Sugerencias</h3>
+            <p style="font-size: 13px; color: #cbd5e1; margin-top: 0;">Cuéntanos qué podemos mejorar en CyberCaté.</p>
+            <form @submit.prevent="enviarSugerencia()">
+                <textarea x-model="sugerenciaForm.mensaje" rows="4" required minlength="3" maxlength="600" placeholder="Escribe tu sugerencia o comentario aquí..." style="width: 100%; border-radius: 10px; padding: 10px; background: rgba(15,23,42,0.75); color: #f8fafc; border: 1px solid rgba(148,163,184,0.35);"></textarea>
+                <label style="display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13.5px; color: #e2e8f0; cursor: pointer;">
+                    <input type="checkbox" x-model="sugerenciaForm.anonimo" style="width: auto; margin: 0;"> 🕵️ Enviar de forma anónima
+                </label>
+                <div style="display: flex; gap: 10px; margin-top: 16px;">
+                    <button type="submit" class="btn-exito" :disabled="enviandoSugerencia">Enviar Sugerencia</button>
+                    <button type="button" class="btn-secundario" @click="modalSugerencia = false">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Chatbot de Gato Flotante -->
     <button type="button" class="cat-chatbot-toggle" @click="chatGatoAbierto = !chatGatoAbierto" title="Hablar con el Gato">
         <span x-text="chatGatoAbierto ? '✕' : '🐱'"></span>

@@ -14,6 +14,8 @@ document.addEventListener('alpine:init', () => {
         mostrarImagenTemporal: false,
         temporizadorImagen: null,
         mostrarSnake: false,
+        mostrarFnaf: false,
+        fnafUrl: 'https://dorukyum.github.io/FNAF-Web/',
         registroClicsSecretos: [],
 
         hoyISO: new Date().toISOString().slice(0, 10),
@@ -101,7 +103,11 @@ document.addEventListener('alpine:init', () => {
         },
 
         abrirJuegoAzul() {
-            window.CyberToast.show('🎮 ¡Próximamente! Nuevo mini-juego en desarrollo.', 'info');
+            this.mostrarFnaf = true;
+        },
+
+        cerrarFnaf() {
+            this.mostrarFnaf = false;
         },
 
         cerrarSnake() {

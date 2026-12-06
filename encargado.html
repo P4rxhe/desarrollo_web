@@ -641,6 +641,33 @@
         </div>
     </div>
 
+    <!-- Buzón de Sugerencias (Solo lectura de pendientes) -->
+    <button type="button" class="btn-buzon-esquina" @click="abrirBuzonSugerencias()" title="Ver sugerencias">
+        📬 Sugerencias
+        <span class="buzon-badge" x-show="sugerencias.length > 0" x-text="sugerencias.length"></span>
+    </button>
+
+    <div class="modal-superpuesto" x-show="modalSugerencias" style="display: none;" x-transition>
+        <div class="modal-contenido" style="max-width: 560px;" @click.outside="modalSugerencias = false">
+            <h3>📬 Buzón de Sugerencias (Pendientes)</h3>
+            <div x-show="sugerencias.length === 0" class="estado-alerta estado-vacio">No hay sugerencias pendientes por revisar.</div>
+            <div style="max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;" x-show="sugerencias.length > 0">
+                <template x-for="s in sugerencias" :key="s.id">
+                    <div style="background: rgba(15,23,42,0.75); border: 1px solid rgba(56,189,248,0.25); border-radius: 12px; padding: 12px;">
+                        <div style="display: flex; justify-content: space-between; font-size: 12px; color: #94a3b8; margin-bottom: 6px;">
+                            <strong style="color: #38bdf8;" x-text="s.anonimo ? '🕵️ Anónimo' : ('👤 ' + s.autorNombre)"></strong>
+                            <span x-text="s.horaStr"></span>
+                        </div>
+                        <p style="margin: 0; font-size: 13.5px; color: #f8fafc;" x-text="s.mensaje"></p>
+                    </div>
+                </template>
+            </div>
+            <div style="margin-top: 16px;">
+                <button type="button" class="btn-secundario" @click="modalSugerencias = false">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
     <script src="app_common.js?v=20261212"></script>
     <script src="script_encargado.js?v=20261212"></script>
 </body>

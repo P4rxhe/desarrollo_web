@@ -990,6 +990,72 @@ async function actualizarPreciosHandler(req, res) {
 app.post('/api/precios', autenticarJWT, requerirRol('admin'), actualizarPreciosHandler);
 app.put('/api/precios', autenticarJWT, requerirRol('admin'), actualizarPreciosHandler);
 
+// --- Buzón de Sugerencias (Clientes -> Encargado y Admin) ---
+app.post('/api/sugerencias', autenticarJWT, async (req, res) => {
+  try {
+    const mensaje = String(req.body.mensaje || '').trim();
+    if (!mensaje || mensaje.length < 3) {
+      return res.status(400).json({ mensaje: 'Escribe una sugerencia de al menos 3 caracteres.' });
+    }
+    const anonimo = Boolean(req.body.anonimo);
+    const nueva = {
+      id: `SUG-${Date.now()}`,
+      mensaje: mensaje.slice(0, 600),
+      anonimo,
+      autorNombre: anonimo ? 'Anónimo' : (req.user.nombre || req.user.nickname || 'Cliente'),
+      autorCorreo: anonimo ? '' : (req.user.correo || ''),
+      estado: 'pendiente',
+      fechaCreacion: new Date(),
+      horaStr: new Date().toLocaleString('es-CL')
+    };
+    await db.collection('sugerencias').insertOne(nueva);
+    return res.status(201).json({ mensaje: '¡Gracias! Tu sugerencia fue enviada al buzón.', sugerencia: nueva });
+  } catch (err) {
+    return res.status(500).json({ mensaje: 'Error al enviar sugerencia.' });
+  }
+});
+
+app.get('/api/sugerencias', autenticarJWT, requerirRol('admin', 'encargado'), async (req, res) => {
+  try {
+    const filtro = req.user.rol === 'encargado' ? { estado: 'pendiente' } : {};
+    const lista = await db.collection('sugerencias').find(filtro).sort({ fechaCreacion: -1 }).limit(100).toArray();
+    return res.json(lista);
+  } catch (err) {
+    return res.status(500).json({ mensaje: 'Error al consultar sugerencias.' });
+  }
+});
+
+app.patch('/api/sugerencias/:id', autenticarJWT, requerirRol('admin'), async (req, res) => {
+  try {
+    const filtro = construirFiltroId(req.params.id);
+    const r = await db.collection('sugerencias').updateOne(filtro, { $set: { estado: 'solucionado' } });
+    if (r.matchedCount === 0) return res.status(404).json({ mensaje: 'Sugerencia no encontrada.' });
+    return res.json({ mensaje: 'Sugerencia marcada como solucionada.' });
+  } catch (err) {
+    return res.status(500).json({ mensaje: 'Error al actualizar sugerencia.' });
+  }
+});
+
+app.delete('/api/sugerencias/:id', autenticarJWT, requerirRol('admin'), async (req, res) => {
+  try {
+    const filtro = construirFiltroId(req.params.id);
+    const r = await db.collection('sugerencias').deleteOne(filtro);
+    if (r.deletedCount === 0) return res.status(404).json({ mensaje: 'Sugerencia no encontrada.' });
+    return res.json({ mensaje: 'Sugerencia eliminada.' });
+  } catch (err) {
+    return res.status(500).json({ mensaje: 'Error al eliminar sugerencia.' });
+  }
+});
+
+app.delete('/api/sugerencias', autenticarJWT, requerirRol('admin'), async (req, res) => {
+  try {
+    await db.collection('sugerencias').deleteMany({});
+    return res.json({ mensaje: 'Todas las sugerencias fueron eliminadas.' });
+  } catch (err) {
+    return res.status(500).json({ mensaje: 'Error al limpiar sugerencias.' });
+  }
+});
+
 // =============================================================================
 // 5. RUTAS PROTEGIDAS: SESIONES EN VIVO Y CIERRES DE CAJA (ENCARGADO / ADMIN)
 // =============================================================================
@@ -1689,6 +1755,7 @@ async function iniciarServidor() {
     db.collection('sesiones').createIndex({ cerrado: 1 }).catch(() => {}),
     db.collection('pedidos_log').createIndex({ fecha: -1 }).catch(() => {}),
     db.collection('cierres_caja').createIndex({ fecha: -1 }).catch(() => {}),
+    db.collection('sugerencias').createIndex({ estado: 1, fechaCreacion: -1 }).catch(() => {}),
     db.collection('gatos').createIndex({ nombre: 1 }).catch(() => {})
   ]);
 
