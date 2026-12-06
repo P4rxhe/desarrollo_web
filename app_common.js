@@ -2285,53 +2285,66 @@ window.CyberDestroyFX = {
             const ctx = new Ctx();
             const now = ctx.currentTime;
 
-            // 1. Target lock beeps
-            [0, 0.09].forEach((offset, i) => {
+            // 1. Radar pings + sub-bass riser
+            [0, 0.11, 0.22, 0.33].forEach((offset, i) => {
                 const o = ctx.createOscillator();
                 const g = ctx.createGain();
                 o.type = 'sine';
-                o.frequency.setValueAtTime(i === 0 ? 920 : 1380, now + offset);
-                g.gain.setValueAtTime(0.07, now + offset);
-                g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.07);
+                o.frequency.setValueAtTime(760 + i * 240, now + offset);
+                g.gain.setValueAtTime(0.06, now + offset);
+                g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.08);
                 o.connect(g); g.connect(ctx.destination);
-                o.start(now + offset); o.stop(now + offset + 0.08);
+                o.start(now + offset); o.stop(now + offset + 0.09);
             });
 
-            // 2. Carga de láser orbital
-            const charge = ctx.createOscillator();
-            const cg = ctx.createGain();
-            charge.type = 'sawtooth';
-            charge.frequency.setValueAtTime(140, now + 0.14);
-            charge.frequency.exponentialRampToValueAtTime(1100, now + 0.48);
-            cg.gain.setValueAtTime(0.01, now + 0.14);
-            cg.gain.linearRampToValueAtTime(0.11, now + 0.45);
-            cg.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
-            charge.connect(cg); cg.connect(ctx.destination);
-            charge.start(now + 0.14); charge.stop(now + 0.54);
+            // 2. Acorde armónico de carga orbital
+            [160, 240, 320, 480].forEach((baseF) => {
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(baseF, now + 0.25);
+                osc.frequency.exponentialRampToValueAtTime(baseF * 3.4, now + 0.88);
+                g.gain.setValueAtTime(0.005, now + 0.25);
+                g.gain.linearRampToValueAtTime(0.045, now + 0.82);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.92);
+                osc.connect(g); g.connect(ctx.destination);
+                osc.start(now + 0.25); osc.stop(now + 0.95);
+            });
 
-            // 3. Impacto + Bass Drop + Explosión cuántica
+            // 3. Singularity Bass Drop + Explosión Masiva
             const boom = ctx.createOscillator();
             const bg = ctx.createGain();
             boom.type = 'triangle';
-            boom.frequency.setValueAtTime(isMass ? 190 : 150, now + 0.48);
-            boom.frequency.exponentialRampToValueAtTime(28, now + 1.05);
-            bg.gain.setValueAtTime(0.24, now + 0.48);
-            bg.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+            boom.frequency.setValueAtTime(isMass ? 220 : 180, now + 0.88);
+            boom.frequency.exponentialRampToValueAtTime(24, now + 1.75);
+            bg.gain.setValueAtTime(0.28, now + 0.88);
+            bg.gain.exponentialRampToValueAtTime(0.001, now + 1.8);
             boom.connect(bg); bg.connect(ctx.destination);
-            boom.start(now + 0.48); boom.stop(now + 1.12);
+            boom.start(now + 0.88); boom.stop(now + 1.82);
 
-            // Ruido de explosión
-            const dur = isMass ? 0.8 : 0.55;
+            const dur = isMass ? 1.1 : 0.8;
             const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
             const ch = buf.getChannelData(0);
-            for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
+            for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / ch.length, 1.3);
             const noise = ctx.createBufferSource();
             noise.buffer = buf;
             const ng = ctx.createGain();
-            ng.gain.setValueAtTime(0.16, now + 0.48);
-            ng.gain.exponentialRampToValueAtTime(0.001, now + 0.48 + dur);
+            ng.gain.setValueAtTime(0.2, now + 0.88);
+            ng.gain.exponentialRampToValueAtTime(0.001, now + 0.88 + dur);
             noise.connect(ng); ng.connect(ctx.destination);
-            noise.start(now + 0.48);
+            noise.start(now + 0.88);
+
+            // 4. Arpegio cristalino final
+            [1046, 1318, 1568, 2093].forEach((f, i) => {
+                const o = ctx.createOscillator();
+                const g = ctx.createGain();
+                o.type = 'triangle';
+                o.frequency.setValueAtTime(f, now + 1.25 + i * 0.06);
+                g.gain.setValueAtTime(0.05, now + 1.25 + i * 0.06);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 1.55 + i * 0.06);
+                o.connect(g); g.connect(ctx.destination);
+                o.start(now + 1.25 + i * 0.06); o.stop(now + 1.6 + i * 0.06);
+            });
         } catch {}
     },
 
@@ -2341,7 +2354,7 @@ window.CyberDestroyFX = {
 
             const rect = targetEl && targetEl.getBoundingClientRect
                 ? targetEl.getBoundingClientRect()
-                : { left: window.innerWidth / 2 - 150, top: window.innerHeight / 2 - 40, width: 300, height: 80 };
+                : { left: window.innerWidth / 2 - 160, top: window.innerHeight / 2 - 45, width: 320, height: 90 };
             const tx = rect.left + rect.width / 2;
             const ty = rect.top + rect.height / 2;
 
@@ -2357,83 +2370,132 @@ window.CyberDestroyFX = {
             document.body.appendChild(canvas);
             const ctx = canvas.getContext('2d');
 
-            const catX = Math.max(120, Math.min(canvas.width - 120, tx));
-            const catY = Math.max(70, ty - 220);
+            const cats = [
+                { x: Math.max(160, Math.min(canvas.width - 160, tx)), y: Math.max(85, ty - 230), s: 1.15 },
+                { x: Math.max(90, tx - 170), y: Math.max(105, ty - 175), s: 0.72 },
+                { x: Math.min(canvas.width - 90, tx + 170), y: Math.max(105, ty - 175), s: 0.72 }
+            ];
 
             const particles = [];
             const shockwaves = [];
-            const colors = ['#22d3ee', '#f472b6', '#a855f7', '#fbbf24', '#34d399', '#ef4444'];
-            const glyphs = ['0', '1', '🐾', '✦', '⚡', '✕'];
+            const vortexDots = Array.from({ length: 75 }, (_, i) => ({
+                ang: (i / 75) * Math.PI * 2,
+                dist: 40 + (i % 15) * 14,
+                spd: 0.08 + (i % 5) * 0.03,
+                col: i % 2 === 0 ? '#22d3ee' : '#f472b6'
+            }));
+            const colors = ['#22d3ee', '#f472b6', '#a855f7', '#fbbf24', '#34d399', '#ef4444', '#ffffff'];
+            const glyphs = ['0', '1', '🐾', '✦', '⚡', '✕', '◆'];
             let exploded = false;
             let resolved = false;
             const start = performance.now();
-            const totalDur = isMass ? 1350 : 1050;
+            const totalDur = isMass ? 2150 : 1850;
 
             const spawnExplosion = () => {
-                const count = isMass ? 260 : 150;
+                const count = isMass ? 380 : 240;
                 for (let i = 0; i < count; i++) {
                     const ang = Math.random() * Math.PI * 2;
-                    const spd = 2.5 + Math.random() * (isMass ? 17 : 12);
+                    const spd = 2.5 + Math.random() * (isMass ? 22 : 16);
                     particles.push({
-                        x: tx + (Math.random() - 0.5) * rect.width * 0.7,
-                        y: ty + (Math.random() - 0.5) * rect.height * 0.6,
+                        x: tx + (Math.random() - 0.5) * rect.width * 0.75,
+                        y: ty + (Math.random() - 0.5) * rect.height * 0.65,
                         vx: Math.cos(ang) * spd,
-                        vy: Math.sin(ang) * spd - 2.5,
-                        size: 3 + Math.random() * 6,
+                        vy: Math.sin(ang) * spd - 3.5,
+                        size: 3 + Math.random() * 7,
                         color: colors[i % colors.length],
                         alpha: 1,
                         rot: Math.random() * Math.PI * 2,
-                        vRot: (Math.random() - 0.5) * 0.3,
-                        glyph: i % 5 === 0 ? glyphs[i % glyphs.length] : null
+                        vRot: (Math.random() - 0.5) * 0.35,
+                        glyph: i % 4 === 0 ? glyphs[i % glyphs.length] : null
                     });
                 }
-                [0, 1, 2].forEach((idx) => {
+                [0, 1, 2, 3, 4].forEach((idx) => {
                     shockwaves.push({
                         x: tx,
                         y: ty,
-                        r: 12 + idx * 14,
-                        maxR: (isMass ? 520 : 280) + idx * 90,
+                        r: 10 + idx * 14,
+                        maxR: (isMass ? 680 : 420) + idx * 95,
                         color: colors[idx],
-                        alpha: 0.95
+                        alpha: 0.98
                     });
                 });
             };
 
-            const drawCyberCatHologram = (alpha, chargeProg) => {
+            const drawCube3D = (cx, cy, size, rx, ry, col) => {
+                const pts = [
+                    [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
+                    [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]
+                ].map(([x, y, z]) => {
+                    const y1 = y * Math.cos(rx) - z * Math.sin(rx);
+                    const z1 = y * Math.sin(rx) + z * Math.cos(rx);
+                    const x2 = x * Math.cos(ry) + z1 * Math.sin(ry);
+                    const z2 = -x * Math.sin(ry) + z1 * Math.cos(ry);
+                    const k = 2.6 / (2.6 + z2 * 0.5);
+                    return [cx + x2 * size * k, cy + y1 * size * k];
+                });
+                const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
                 ctx.save();
-                ctx.translate(catX, catY);
+                ctx.strokeStyle = col;
+                ctx.lineWidth = 1.6;
+                ctx.shadowColor = col;
+                ctx.shadowBlur = 12;
+                ctx.beginPath();
+                edges.forEach(([a, b]) => {
+                    ctx.moveTo(pts[a][0], pts[a][1]);
+                    ctx.lineTo(pts[b][0], pts[b][1]);
+                });
+                ctx.stroke();
+                ctx.restore();
+            };
+
+            const drawLightning = (x1, y1, x2, y2, col) => {
+                ctx.save();
+                ctx.strokeStyle = col;
+                ctx.shadowColor = col;
+                ctx.shadowBlur = 18;
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                const steps = 7;
+                for (let i = 1; i < steps; i++) {
+                    const f = i / steps;
+                    ctx.lineTo(
+                        x1 + (x2 - x1) * f + (Math.random() - 0.5) * 34,
+                        y1 + (y2 - y1) * f + (Math.random() - 0.5) * 26
+                    );
+                }
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+                ctx.restore();
+            };
+
+            const drawCyberCatHologram = (cat, alpha, chargeProg) => {
+                ctx.save();
+                ctx.translate(cat.x, cat.y);
+                ctx.scale(cat.s, cat.s);
                 ctx.globalAlpha = alpha;
                 ctx.strokeStyle = '#22d3ee';
-                ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
-                ctx.lineWidth = 2.4;
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                ctx.lineWidth = 2.2;
                 ctx.shadowColor = '#22d3ee';
-                ctx.shadowBlur = 18;
+                ctx.shadowBlur = 20;
 
-                // Orejas mecha
                 ctx.beginPath();
                 ctx.moveTo(-34, -14); ctx.lineTo(-42, -52); ctx.lineTo(-10, -28); ctx.closePath();
                 ctx.fill(); ctx.stroke();
                 ctx.beginPath();
                 ctx.moveTo(34, -14); ctx.lineTo(42, -52); ctx.lineTo(10, -28); ctx.closePath();
                 ctx.fill(); ctx.stroke();
-
-                // Cabeza Cyber-Gato
                 ctx.beginPath();
                 ctx.ellipse(0, 0, 42, 34, 0, 0, Math.PI * 2);
                 ctx.fill(); ctx.stroke();
 
-                // Ojos láser cargando
-                const eyeGlow = 4 + chargeProg * 6;
+                const eyeGlow = 4 + chargeProg * 6.5;
                 ctx.fillStyle = '#f43f5e';
                 ctx.shadowColor = '#f43f5e';
-                ctx.shadowBlur = 22;
+                ctx.shadowBlur = 24;
                 ctx.beginPath(); ctx.arc(-15, -3, eyeGlow, 0, Math.PI * 2); ctx.fill();
                 ctx.beginPath(); ctx.arc(15, -3, eyeGlow, 0, Math.PI * 2); ctx.fill();
-
-                ctx.font = 'bold 11px monospace';
-                ctx.fillStyle = '#22d3ee';
-                ctx.textAlign = 'center';
-                ctx.fillText('CYBER-CAT ORBITAL PURGE', 0, -58);
                 ctx.restore();
             };
 
@@ -2442,80 +2504,118 @@ window.CyberDestroyFX = {
                 const t = Math.min(1, elapsed / totalDur);
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-                // Fase 1 (0..0.46): Retícula HUD giratoria + carga
-                if (elapsed < 480) {
-                    const p = elapsed / 480;
-                    drawCyberCatHologram(Math.min(1, p * 1.8), p);
+                // Fase 1 (0..880ms): Tesseract 3D + Anillos HUD + Flota de 3 Cyber-Gatos + Vórtice
+                if (elapsed < 900) {
+                    const p = elapsed / 900;
+                    cats.forEach(c => drawCyberCatHologram(c, Math.min(1, p * 2), p));
+                    drawCube3D(tx, ty, 54 * (1 - p * 0.45), elapsed * 0.005, elapsed * 0.008, '#22d3ee');
+                    drawCube3D(tx, ty, 36 * (1 - p * 0.35), -elapsed * 0.007, elapsed * 0.004, '#f472b6');
 
-                    ctx.save();
-                    ctx.translate(tx, ty);
-                    ctx.rotate(elapsed * 0.012);
-                    ctx.strokeStyle = '#f43f5e';
-                    ctx.lineWidth = 2.5;
-                    ctx.setLineDash([16, 10]);
-                    ctx.beginPath();
-                    ctx.arc(0, 0, 72 - p * 36, 0, Math.PI * 2);
-                    ctx.stroke();
-                    ctx.restore();
+                    // 3 anillos contrarrotatorios
+                    [78, 56, 34].forEach((rad, idx) => {
+                        ctx.save();
+                        ctx.translate(tx, ty);
+                        ctx.rotate(elapsed * (idx % 2 === 0 ? 0.009 : -0.013));
+                        ctx.strokeStyle = colors[idx];
+                        ctx.lineWidth = 2.2;
+                        ctx.setLineDash([14, 9]);
+                        ctx.beginPath();
+                        ctx.arc(0, 0, Math.max(8, rad * (1 - p * 0.3)), 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.restore();
+                    });
+
+                    // Vórtice de implosión
+                    for (const vd of vortexDots) {
+                        vd.ang += vd.spd;
+                        vd.dist *= 0.975;
+                        const vx = tx + Math.cos(vd.ang) * vd.dist;
+                        const vy = ty + Math.sin(vd.ang) * vd.dist;
+                        ctx.fillStyle = vd.col;
+                        ctx.fillRect(vx - 1.5, vy - 1.5, 3, 3);
+                    }
+
+                    // Rayos de carga entre gatos y objetivo
+                    if (elapsed > 350) {
+                        cats.forEach(c => drawLightning(c.x, c.y, tx, ty, '#38bdf8'));
+                    }
 
                     ctx.save();
                     ctx.font = 'bold 12px monospace';
                     ctx.fillStyle = '#fbbf24';
                     ctx.textAlign = 'center';
-                    ctx.fillText(isMass ? '⚠ MASS QUANTUM SHRED LOCKED ⚠' : '⚡ TARGET LOCKED // PURGING...', tx, ty - 52);
+                    ctx.fillText(isMass ? '⚠ SINGULARITY MASS PURGE ARMED ⚠' : '⚡ QUANTUM TESSERACT LOCKED ⚡', tx, ty - 86);
                     ctx.restore();
                 }
 
-                // Fase 2 (0.46..0.72): Rayos láser gemelos + explosión
-                if (elapsed >= 460 && elapsed <= 760) {
-                    const beamAlpha = 1 - (elapsed - 460) / 300;
-                    drawCyberCatHologram(beamAlpha, 1);
+                // Fase 2 (840..1240ms): Triple Láser Orbital + Flash
+                if (elapsed >= 840 && elapsed <= 1240) {
+                    const beamAlpha = 1 - (elapsed - 840) / 400;
+                    cats.forEach(c => drawCyberCatHologram(c, beamAlpha, 1));
                     ctx.save();
                     ctx.globalCompositeOperation = 'lighter';
-                    [[-15, '#22d3ee'], [15, '#f472b6']].forEach(([ex, col]) => {
-                        ctx.strokeStyle = col;
-                        ctx.shadowColor = col;
-                        ctx.shadowBlur = 26;
-                        ctx.lineWidth = 10 * beamAlpha;
-                        ctx.beginPath();
-                        ctx.moveTo(catX + ex, catY - 3);
-                        ctx.lineTo(tx, ty);
-                        ctx.stroke();
+                    cats.forEach((cat) => {
+                        [[-15 * cat.s, '#22d3ee'], [15 * cat.s, '#f472b6']].forEach(([ex, col]) => {
+                            ctx.strokeStyle = col;
+                            ctx.shadowColor = col;
+                            ctx.shadowBlur = 28;
+                            ctx.lineWidth = 11 * beamAlpha;
+                            ctx.beginPath();
+                            ctx.moveTo(cat.x + ex, cat.y - 3 * cat.s);
+                            ctx.lineTo(tx, ty);
+                            ctx.stroke();
+                        });
                     });
+                    if (elapsed < 990) {
+                        ctx.fillStyle = `rgba(255, 255, 255, ${(1 - (elapsed - 840) / 150) * 0.35})`;
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    }
                     ctx.restore();
                 }
 
-                if (elapsed >= 480 && !exploded) {
+                if (elapsed >= 880 && !exploded) {
                     exploded = true;
                     spawnExplosion();
                     if (!resolved) {
                         resolved = true;
-                        setTimeout(() => resolve(), 220);
+                        setTimeout(() => resolve(), 280);
                     }
                 }
 
-                // Ondas expansivas
+                // Texto holográfico post-impacto
+                if (elapsed >= 900 && elapsed <= 1650) {
+                    const txtAlpha = Math.max(0, 1 - (elapsed - 900) / 750);
+                    ctx.save();
+                    ctx.globalAlpha = txtAlpha;
+                    ctx.font = 'bold 28px monospace';
+                    ctx.fillStyle = '#22d3ee';
+                    ctx.shadowColor = '#f472b6';
+                    ctx.shadowBlur = 18;
+                    ctx.textAlign = 'center';
+                    ctx.fillText(isMass ? '✦ ALL PURGED ✦' : '✦ ANNIHILATED ✦', tx, ty - 24 - (elapsed - 900) * 0.05);
+                    ctx.restore();
+                }
+
                 for (const sw of shockwaves) {
                     sw.r += (sw.maxR - sw.r) * 0.14;
-                    sw.alpha *= 0.91;
+                    sw.alpha *= 0.92;
                     ctx.save();
                     ctx.strokeStyle = sw.color;
                     ctx.globalAlpha = Math.max(0, sw.alpha);
-                    ctx.lineWidth = 4;
+                    ctx.lineWidth = 4.5;
                     ctx.beginPath();
                     ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
                     ctx.stroke();
                     ctx.restore();
                 }
 
-                // Partículas físicas
                 for (const pt of particles) {
                     pt.x += pt.vx;
                     pt.y += pt.vy;
-                    pt.vy += 0.28;
-                    pt.vx *= 0.98;
+                    pt.vy += 0.25;
+                    pt.vx *= 0.982;
                     pt.rot += pt.vRot;
-                    pt.alpha *= 0.96;
+                    pt.alpha *= 0.968;
                     if (pt.alpha <= 0.02) continue;
                     ctx.save();
                     ctx.translate(pt.x, pt.y);
@@ -2523,7 +2623,7 @@ window.CyberDestroyFX = {
                     ctx.globalAlpha = pt.alpha;
                     ctx.fillStyle = pt.color;
                     ctx.shadowColor = pt.color;
-                    ctx.shadowBlur = 8;
+                    ctx.shadowBlur = 10;
                     if (pt.glyph) {
                         ctx.font = `bold ${Math.round(pt.size * 2.1)}px monospace`;
                         ctx.fillText(pt.glyph, 0, 0);
