@@ -133,6 +133,13 @@ function sanitizarUsuario(doc, rolOverride) {
   };
 }
 
+function esFechaCalendarioValida(fn) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fn)) return false;
+  const [y, m, d] = fn.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d && dt <= new Date();
+}
+
 function obtenerMesDia(fechaStr) {
   if (!fechaStr || typeof fechaStr !== 'string') return null;
   const match = fechaStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -260,10 +267,10 @@ app.post('/api/registro', async (req, res) => {
     const correo = (req.body.correo || req.body.usuario || '').trim().toLowerCase();
     const password = String(req.body.password || req.body.clave || req.body.pass || '').trim();
     const fechaNacimiento = (req.body.fechaNacimiento || '').trim();
-    const idioma = ['en', 'he'].includes(req.body.idioma) ? req.body.idioma : 'es';
+    const idioma = IDIOMAS_SOPORTADOS.includes(req.body.idioma) ? req.body.idioma : 'es';
 
-    if (!nombre || nombre.length < 2) {
-      return res.status(400).json({ mensaje: 'Ingresa un nombre válido (mínimo 2 caracteres).' });
+    if (!nombre || nombre.length < 2 || nombre.length > 80) {
+      return res.status(400).json({ mensaje: 'Ingresa un nombre válido (2 a 80 caracteres).' });
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
       return res.status(400).json({ mensaje: 'Ingresa un correo electrónico válido.' });
@@ -271,11 +278,8 @@ app.post('/api/registro', async (req, res) => {
     if (!password || password.length < 4) {
       return res.status(400).json({ mensaje: 'La contraseña debe tener al menos 4 caracteres.' });
     }
-    if (fechaNacimiento && !/^\d{4}-\d{2}-\d{2}$/.test(fechaNacimiento)) {
-      return res.status(400).json({ mensaje: 'Formato de fecha de nacimiento inválido (YYYY-MM-DD).' });
-    }
-    if (fechaNacimiento && new Date(fechaNacimiento) > new Date()) {
-      return res.status(400).json({ mensaje: 'La fecha de nacimiento no puede estar en el futuro.' });
+    if (fechaNacimiento && !esFechaCalendarioValida(fechaNacimiento)) {
+      return res.status(400).json({ mensaje: 'Fecha de nacimiento inválida o futura (YYYY-MM-DD).' });
     }
 
     const existente = await buscarUsuarioPorCorreo(correo);
@@ -316,6 +320,9 @@ app.post('/api/login', async (req, res) => {
 
     if (!correo || !password) {
       return res.status(400).json({ mensaje: 'Completa correo y contraseña.' });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+      return res.status(400).json({ mensaje: 'Ingresa un correo electrónico válido.' });
     }
 
     const encontrado = await buscarUsuarioPorCorreo(correo);
@@ -394,11 +401,8 @@ app.put('/api/perfil', autenticarJWT, async (req, res) => {
 
     if (fechaNacimiento !== undefined) {
       const fn = String(fechaNacimiento).trim();
-      if (fn !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(fn)) {
-        return res.status(400).json({ mensaje: 'Formato de fecha de nacimiento inválido.' });
-      }
-      if (fn && new Date(fn) > new Date()) {
-        return res.status(400).json({ mensaje: 'La fecha de nacimiento no puede ser futura.' });
+      if (fn !== '' && !esFechaCalendarioValida(fn)) {
+        return res.status(400).json({ mensaje: 'Fecha de nacimiento inválida o futura (YYYY-MM-DD).' });
       }
       updates.fechaNacimiento = fn;
     }
@@ -422,7 +426,7 @@ app.put('/api/perfil', autenticarJWT, async (req, res) => {
       if (!passwordActual) {
         return res.status(400).json({ mensaje: 'Debes ingresar tu contraseña actual para cambiarla.' });
       }
-      const coincide = await bcrypt.compare(String(passwordActual), req.userDoc.passwordHash || '');
+      const coincide = await bcrypt.compare(String(passwordActual).trim(), req.userDoc.passwordHash || '');
       if (!coincide) {
         return res.status(400).json({ mensaje: 'La contraseña actual no es correcta.' });
       }
@@ -1405,8 +1409,8 @@ async function crearCuentaHandler(req, res) {
     const password = String(req.body.pass || req.body.password || req.body.clave || '').trim();
     const turno = (req.body.turno || 'Por definir').trim();
 
-    if (!nombre || !correo || password.length < 4) {
-      return res.status(400).json({ mensaje: 'Nombre, correo válido y contraseña (mín. 4 caracteres) son obligatorios.' });
+    if (!nombre || nombre.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo) || password.length < 4) {
+      return res.status(400).json({ mensaje: 'Nombre (mín. 2 caracteres), correo válido y contraseña (mín. 4 caracteres) son obligatorios.' });
     }
 
     const existe = await buscarUsuarioPorCorreo(correo);

@@ -452,9 +452,11 @@ document.addEventListener('alpine:init', () => {
                     this.ultimaReservaConfirmada = { ...data.reserva, pagada: false };
                     this.mensajeReserva = data.mensaje;
                     window.CyberToast.show(data.mensaje, 'success');
+                    this.reservaDia = this.hoyISO;
+                    this.reservaHora = '10:00';
                     this.reserva = {
                         nombre: this.datosPerfil.nombre,
-                        fecha: '',
+                        fecha: `${this.hoyISO}T10:00`,
                         horas: 1,
                         gato: '',
                         pcPreferido: '',

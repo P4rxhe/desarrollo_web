@@ -163,8 +163,24 @@ document.addEventListener('alpine:init', () => {
                 return;
             }
 
-            this.cargando = true;
+            const nombre = this.regData.nombre.trim();
             const correo = this.regData.correo.trim().toLowerCase();
+            const password = this.regData.password.trim();
+
+            if (nombre.length < 2) {
+                this.mensajeError = 'Ingresa un nombre válido (mínimo 2 caracteres).';
+                return;
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+                this.mensajeError = 'Ingresa un correo electrónico válido.';
+                return;
+            }
+            if (password.length < 4) {
+                this.mensajeError = 'La contraseña debe tener al menos 4 caracteres.';
+                return;
+            }
+
+            this.cargando = true;
 
             try {
                 const { ok, data } = await window.apiFetch('/api/registro', {
