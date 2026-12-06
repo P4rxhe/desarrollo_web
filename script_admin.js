@@ -142,23 +142,31 @@ document.addEventListener('alpine:init', () => {
             } catch {}
         },
 
-        async eliminarSugerencia(id) {
+        async eliminarSugerencia(id, ev) {
             try {
+                const card = ev && ev.target ? ev.target.closest('div[style*="border-radius: 12px"]') : null;
+                if (window.CyberDestroyFX) {
+                    await window.CyberDestroyFX.lanzar(card, false);
+                }
                 const { ok } = await window.apiFetch(`/api/sugerencias/${encodeURIComponent(id)}`, { method: 'DELETE' });
                 if (ok) {
                     this.sugerencias = this.sugerencias.filter(s => s.id !== id);
-                    window.CyberToast.show('Sugerencia eliminada.', 'info');
+                    window.CyberToast.show('⚡ Sugerencia aniquilada cuánticamente.', 'info');
                 }
             } catch {}
         },
 
-        async eliminarTodasSugerencias() {
-            if (!confirm('¿Eliminar todas las sugerencias del buzón?')) return;
+        async eliminarTodasSugerencias(ev) {
+            if (!confirm('¿Ejecutar PURGA CUÁNTICA y eliminar todas las sugerencias del buzón?')) return;
             try {
+                const box = (this.$refs && this.$refs.listaSugerenciasBox) || (ev && ev.target ? ev.target.closest('.modal-contenido') : null);
+                if (window.CyberDestroyFX) {
+                    await window.CyberDestroyFX.lanzar(box, true);
+                }
                 const { ok } = await window.apiFetch('/api/sugerencias', { method: 'DELETE' });
                 if (ok) {
                     this.sugerencias = [];
-                    window.CyberToast.show('Buzón vaciado.', 'info');
+                    window.CyberToast.show('💥 Purga orbital completada. Buzón vaciado.', 'info');
                 }
             } catch {}
         },

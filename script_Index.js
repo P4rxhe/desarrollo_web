@@ -15,6 +15,7 @@ document.addEventListener('alpine:init', () => {
         temporizadorImagen: null,
         mostrarSnake: false,
         mostrarFnaf: false,
+        fnafMuted: false,
         fnafUrl: 'https://dorukyum.github.io/FNAF-Web/',
         registroClicsSecretos: [],
 
@@ -104,10 +105,31 @@ document.addEventListener('alpine:init', () => {
 
         abrirJuegoAzul() {
             this.mostrarFnaf = true;
+            this.$nextTick(() => {
+                const canvas = document.getElementById('lienzo-fnaf');
+                if (canvas && window.CyberFNAF) {
+                    window.CyberFNAF.init(canvas);
+                }
+            });
+        },
+
+        alternarSonidoFnaf() {
+            if (window.CyberFNAF) {
+                this.fnafMuted = window.CyberFNAF.toggleMute();
+            }
+        },
+
+        reiniciarFnaf() {
+            if (window.CyberFNAF) {
+                window.CyberFNAF.startGame();
+            }
         },
 
         cerrarFnaf() {
             this.mostrarFnaf = false;
+            if (window.CyberFNAF) {
+                window.CyberFNAF.stop();
+            }
         },
 
         cerrarSnake() {
