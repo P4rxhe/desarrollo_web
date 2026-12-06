@@ -54,7 +54,22 @@ document.addEventListener('alpine:init', () => {
         intervaloPopout: null,
 
         hoyISO: new Date().toISOString().slice(0, 10),
-        reserva: { nombre: '', fecha: '', horas: 1, gato: '', pcPreferido: '', bebidas: 0, snacks: 0, notas: '' },
+        maxFechaISO: (() => {
+            const d = new Date();
+            d.setMonth(d.getMonth() + 6);
+            return d.toISOString().slice(0, 10);
+        })(),
+        reservaDia: new Date().toISOString().slice(0, 10),
+        reservaHora: '10:00',
+        horasDisponibles: [
+            '10:00', '10:30', '11:00', '11:30', '12:00', '12:30',
+            '13:00', '13:30', '14:00', '14:30', '15:00', '15:30',
+            '16:00', '16:30', '17:00', '17:30', '18:00', '18:30',
+            '19:00', '19:30', '20:00', '20:30', '21:00', '21:30',
+            '22:00', '22:30', '23:00', '23:30', '00:00', '00:30',
+            '01:00', '01:30'
+        ],
+        reserva: { nombre: '', fecha: `${new Date().toISOString().slice(0, 10)}T10:00`, horas: 1, gato: '', pcPreferido: '', bebidas: 0, snacks: 0, notas: '' },
         enviandoReserva: false,
         mensajeReserva: '',
         errorReserva: '',
@@ -402,7 +417,14 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
+        actualizarFechaReserva() {
+            if (this.reservaDia && this.reservaHora) {
+                this.reserva.fecha = `${this.reservaDia}T${this.reservaHora}`;
+            }
+        },
+
         async confirmarReserva() {
+            this.actualizarFechaReserva();
             this.enviandoReserva = true;
             this.mensajeReserva = '';
             this.errorReserva = '';

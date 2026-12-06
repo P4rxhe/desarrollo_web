@@ -179,7 +179,15 @@
                     </div>
                     <div>
                         <label x-text="t('bookingDate')"></label>
-                        <input type="datetime-local" id="fecha-reserva" x-model="reserva.fecha" required>
+                        <div class="grilla-dos-cols" style="gap: 8px;">
+                            <input type="date" id="fecha-reserva-dia" x-model="reservaDia" :min="hoyISO" :max="maxFechaISO" @change="actualizarFechaReserva()" required>
+                            <select id="fecha-reserva-hora" x-model="reservaHora" @change="actualizarFechaReserva()" required>
+                                <template x-for="h in horasDisponibles" :key="h">
+                                    <option :value="h" x-text="h + ' hrs'"></option>
+                                </template>
+                            </select>
+                        </div>
+                        <span class="hint-campo">🕒 Horario: 10:00 a 02:00 hrs · Máximo 6 meses de anticipación.</span>
                     </div>
                 </div>
 
